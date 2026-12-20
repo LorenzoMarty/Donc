@@ -15,6 +15,14 @@ export type Subscription = {
   current_period_end: string | null;
   grace_until: string | null;
   canceled_at: string | null;
+  coupon_code: string | null;
+};
+
+export type SubscriptionPayment = {
+  id: string;
+  status: "paid" | "failed" | "retrying" | "pending";
+  amount_cents: number;
+  date: string | null;
 };
 
 export type CheckoutResponse = {
@@ -45,10 +53,38 @@ export type AdminSubscriber = {
   canceled_at: string | null;
 };
 
+export type AdminFunnel = {
+  days: number;
+  signups: number;
+  steps: { key: string; label: string; count: number; pct: number }[];
+  first_action_median_minutes: number | null;
+  first_action_within_target_pct: number;
+  retention_d1: { eligible: number; retained: number; rate: number };
+  retention_d7: { eligible: number; retained: number; rate: number };
+};
+
+export type ReconciliationIssue = {
+  kind: "active_without_payment" | "remote_without_local" | "status_mismatch" | "lookup_failed";
+  detail: string;
+  user_id: number | null;
+  email: string | null;
+  mp_preapproval_id: string | null;
+};
+
+export type SubscriptionRefund = {
+  mp_payment_id: string;
+  amount_cents: number;
+  refunded_at: string;
+  admin_user_id: number | null;
+};
+
 export type AdminSubscribersResponse = {
   items: AdminSubscriber[];
   total: number;
   mrr_cents: number;
+  active_count?: number;
+  canceled_30d?: number;
+  churn_rate_30d?: number;
 };
 
 export type SupportTicketCategory =
@@ -165,6 +201,8 @@ export type User = {
   streak_days: number;
   daily_goal_minutes: number;
   created_at: string;
+  email_verified: boolean;
+  reminders_enabled?: boolean;
 };
 
 export type CognitiveIssueState = "DETECTED" | "TRAINING" | "IMPROVING" | "MASTERED";
@@ -211,6 +249,7 @@ export type Dashboard = {
   essay_average: number;
   best_essay_score: number;
   streak_days: number;
+  streak_freeze_available?: boolean;
   completed_lessons: number;
   correct_exercises_rate: number;
   essays_written: number;
@@ -362,6 +401,12 @@ export type EssayHistory = {
 export type EssaySubmitResponse = {
   job_id: string;
   essay_id: number;
+};
+
+export type EssayQuota = {
+  used: number;
+  limit: number | null;
+  resets_at: string;
 };
 
 export type JobStatus = {

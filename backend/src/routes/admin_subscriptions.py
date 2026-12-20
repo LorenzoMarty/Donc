@@ -11,10 +11,15 @@ from src.schemas.admin_subscriptions import (
     CouponListResponse,
     CouponRead,
     CouponUpdateRequest,
+    FunnelResponse,
+    ReconciliationIssueRead,
+    RefundRead,
 )
 from src.schemas.common import ApiResponse, success_response
 from src.services.admin_subscription_service import AdminSubscriptionService
 from src.services.coupon_service import CouponService
+from src.services.funnel_service import FunnelService
+from src.services.refund_service import RefundService
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -40,7 +45,42 @@ def list_subscribers(
         )
         for row in result.items
     ]
-    return success_response(AdminSubscribersResponse(items=items, total=result.total, mrr_cents=result.mrr_cents))
+    return success_response(
+        AdminSubscribersResponse(
+            items=items,
+            total=result.total,
+            mrr_cents=result.mrr_cents,
+            active_count=result.active_count,
+            canceled_30d=result.canceled_30d,
+            churn_rate_30d=result.churn_rate_30d,
+        )
+    )
+
+
+@router.get("/funnel", response_model=ApiResponse[FunnelResponse])
+def funnel(
+    days: int = Query(default=30, ge=1, le=180),
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> ApiResponse[FunnelResponse]:
+    result = FunnelService(db).metrics(days=days)
+    return success_response(FunnelResponse.model_validate(result, from_attributes=True))
+
+
+@router.post("/subscribers/{user_id}/refund", response_model=ApiResponse[RefundRead])
+def refund_subscriber(
+    user_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> ApiResponse[RefundRead]:
+    refund = RefundService(db).refund_latest_charge(user_id=user_id, admin_user_id=admin.id)
+    return success_response(RefundRead.model_validate(refund), "Reembolso realizado e acesso revogado.")
+
+
+@router.get("/reconciliation", response_model=ApiResponse[list[ReconciliationIssueRead]])
+def reconciliation(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> ApiResponse[list[ReconciliationIssueRead]]:
+    issues = RefundService(db).reconcile()
+    return success_response([ReconciliationIssueRead(**issue.__dict__) for issue in issues])
 
 
 @router.get("/coupons", response_model=ApiResponse[CouponListResponse])

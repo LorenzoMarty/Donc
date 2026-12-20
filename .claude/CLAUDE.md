@@ -23,8 +23,13 @@ por projeto, não registro de decisões/arquitetura).
 - Não rodar a skill `analyze-system` (gera `SYSTEM_ANALYSIS.md` na raiz) para tarefas pequenas ou
   localizadas — só quando a tarefa exigir entender o sistema inteiro.
 - Gate de verificação antes de declarar concluído: frontend → `npm run quality` (lint + typecheck
-  + test, rodar de dentro de `frontend/` com caminho absoluto, o cwd não persiste entre comandos);
-  backend → `.\quality.ps1`. Não rodar tsc/lint/vitest avulsos em série — o gate já cobre tudo.
+  + test + `check:grammar`, rodar de dentro de `frontend/` com caminho absoluto, o cwd não persiste
+  entre comandos); backend → `.\quality.ps1` no Windows ou o equivalente Linux abaixo. Não rodar
+  tsc/lint/vitest avulsos em série — o gate já cobre tudo.
+- O `check:grammar` (e o `quality.ps1`) precisa do LanguageTool respondendo em `LANGUAGETOOL_URL`
+  (padrão `http://localhost:8010/v2/check`): suba com `docker compose up -d languagetool`. Sem
+  Docker (ex.: sessão na nuvem), rode lint, typecheck e test separados e **diga que o
+  `check:grammar` não foi executado**; o CI roda o gate completo (`quality.yml`).
 - Mudança com superfície de runtime (tela, rota, pipeline): verificar no browser/chamada real
   antes de encerrar, não apenas por leitura de código.
 
@@ -58,7 +63,7 @@ Plugins do marketplace [`lorenzo-skills`](https://github.com/LorenzoMarty/skills
 
 O contexto que cresce (registros de tarefa, arquitetura, decisões) vive no vault **E_Mind**, em
 `02 - Projetos/Donc/` (hub `Donc.md` + `Arquitetura.md` + `Decisões.md` + `Registros/`).
-Gravado/atualizado pela skill `knowledge-manager` (regra 3). Para dúvidas sobre o sistema, leia este
+Gravado/atualizado pela skill `claude-obsidian` (regra 3). Para dúvidas sobre o sistema, leia este
 arquivo e o contexto lá antes de explorar código (regra 2). **Não** recriar `claude/docs/` no repo.
 
 ---
@@ -71,7 +76,7 @@ npm run dev          # dev server :3000
 npm run build / lint / typecheck / format
 npm run test         # Vitest (unit + stores); test:coverage p/ cobertura
 npm run test:e2e     # Playwright smoke (antes: test:e2e:install uma vez)
-npm run quality      # lint + typecheck + test (gate local)
+npm run quality      # lint + typecheck + test + check:grammar (gate local; exige LanguageTool em :8010)
 ```
 
 ### Backend (`backend/`)
@@ -81,9 +86,14 @@ uvicorn src.main:app --reload   # dev server :8000
 celery -A src.queues.celery_app:celery_app worker --loglevel=INFO
 alembic upgrade head            # migrações
 pytest / pytest --cov           # testes
-.\quality.ps1                   # prospector + pytest --cov (gate local)
+.\quality.ps1                   # prospector + pytest --cov + check-grammar (gate local, Windows)
 ```
-> Deps de qualidade/teste: `python -m pip install -r requirements-dev.txt`. Guia: `docs/testing.md`.
+Equivalente em Linux/macOS e na nuvem (o `quality.ps1` usa `.venv\Scripts\python.exe`, só Windows), a partir de `backend/`:
+```bash
+python -m prospector && python -m pytest --cov     # análise estática + testes com cobertura
+node ../scripts/check-grammar.mjs                  # só com o LanguageTool no ar (docker compose up -d languagetool)
+```
+> Deps de qualidade/teste: `python -m pip install -r requirements-dev.txt`.
 > Testes em `tests/` (`unit/`, `integration/`, `fixtures/`). Config: `pyproject.toml`, `.prospector.yaml`.
 
 ### Stack completa via Docker
@@ -124,7 +134,9 @@ os problemas mapeados na auditoria de UX multi-input (2026-08-16):
   `touch-action: none` (`touch-none`) nele, e só spread os listeners quando o item não estiver
   `disabled`. Trade-off aceito: em listas verticais isso conflita com rolar a página no touch/tablet
   (`activationConstraint.distance` do sensor reduz mas não elimina o atrito).
-- **Alvo de toque mínimo 44×44** (`h-11 w-11` no Tailwind) em qualquer controle voltado ao aluno.
+- **Alvo de toque mínimo 44×44** em qualquer controle voltado ao aluno. Use `min-h-[44px] min-w-[44px]`
+  (ou `h-[44px] w-[44px]`), **não** `h-11 w-11`: neste projeto a fonte-raiz é menor que 16px e `h-11` mede ~41px.
+  O smoke `e2e/mobile-390.spec.ts` reprova controles abaixo de 44px nas telas de aulas, redação e checkout.
 - **Affordance nunca só em `:hover`** — todo indicador funcional relevante precisa de estado
   sempre-visível (ou opacidade base) + `group-focus-visible`, hover só intensifica.
 - **`useCoarsePointer()`/`useHoverCapable()`** (`hooks/useMediaQuery.ts`) — única fonte de verdade pra
@@ -206,6 +218,7 @@ Detalhe completo (engines, payloads, contrato de missão, como criar missão nov
 | `AI_COST_CENTS_PER_1K_TOKENS` | Legado: fallback de custo pra linhas antigas sem `cost_micro_usd` (padrão `0.5`) |
 | `AI_RATE_LIMIT_PER_MINUTE` | Limite de chamadas de IA por usuário por minuto (padrão `20`) |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do JWT de acesso (padrão 7 dias) |
+| `GOOGLE_CLIENT_ID` / `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Login com Google (ID token): backend valida `aud`; o do frontend entra no build. Vazio = desligado |
 | `RESEND_API_KEY` / `EMAIL_FROM` | E-mail transacional via Resend (boas-vindas, reset de senha, pagamento); sem a chave vira log-only |
 | `SEED_ADMIN_PASSWORD` | Senha do admin de demonstração no seed (padrão só para dev local — sempre sobrescreva fora de dev) |
 

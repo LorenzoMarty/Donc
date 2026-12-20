@@ -9,6 +9,9 @@ import { toast } from "sonner";
 import { AccentSettings } from "@/app/(app)/perfil/components/accent-settings";
 import { AppearanceSettings } from "@/app/(app)/perfil/components/appearance-settings";
 import { AccountCard } from "@/app/(app)/perfil/components/account-card";
+import { AchievementsCard } from "@/app/(app)/perfil/components/achievements-card";
+import { PrivacyCard } from "@/app/(app)/perfil/components/privacy-card";
+import { RemindersCard } from "@/app/(app)/perfil/components/reminders-card";
 import { CognitiveIssuesSection } from "@/app/(app)/perfil/components/cognitive-issues-section";
 import { PhaseMapCard } from "@/app/(app)/perfil/components/phase-map";
 import { SubscriptionCard } from "@/app/(app)/perfil/components/subscription-card";
@@ -85,6 +88,9 @@ export default function ProfilePage() {
 
       <SubscriptionCard />
 
+      <AchievementsCard dashboard={dashboard} />
+      <RemindersCard />
+
       <CognitiveIssuesSection issues={learningProfile?.cognitive_issues} />
 
       <WriterXraySection xray={xray} loading={loading} />
@@ -95,6 +101,8 @@ export default function ProfilePage() {
       </section>
 
       <AccentSettings />
+
+      <PrivacyCard />
     </div>
   );
 }

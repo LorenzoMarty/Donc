@@ -1,5 +1,15 @@
 import { apiFetch } from "@/lib/http-client";
-import type { AdminSubscribersResponse, CheckoutResponse, Coupon, Subscription, SubscriptionCycle } from "@/types/api";
+import type {
+  AdminFunnel,
+  AdminSubscribersResponse,
+  CheckoutResponse,
+  Coupon,
+  ReconciliationIssue,
+  Subscription,
+  SubscriptionCycle,
+  SubscriptionPayment,
+  SubscriptionRefund,
+} from "@/types/api";
 
 export const subscriptionApi = {
   checkout: (cycle: SubscriptionCycle, couponCode?: string) =>
@@ -10,10 +20,14 @@ export const subscriptionApi = {
   me: () => apiFetch<Subscription | null>("/subscriptions/me"),
   changePlan: (cycle: SubscriptionCycle) =>
     apiFetch<Subscription>("/subscriptions/change-plan", { method: "POST", body: JSON.stringify({ cycle }) }),
+  payments: () => apiFetch<SubscriptionPayment[]>("/subscriptions/payments"),
   cancel: () => apiFetch<Subscription>("/subscriptions/cancel", { method: "POST" }),
 };
 
 export const adminSubscriptionApi = {
+  funnel: (days = 30) => apiFetch<AdminFunnel>(`/admin/funnel?days=${days}`),
+  refund: (userId: number) => apiFetch<SubscriptionRefund>(`/admin/subscribers/${userId}/refund`, { method: "POST" }),
+  reconciliation: () => apiFetch<ReconciliationIssue[]>("/admin/reconciliation"),
   subscribers: (limit = 50, offset = 0) =>
     apiFetch<AdminSubscribersResponse>(`/admin/subscribers?limit=${limit}&offset=${offset}`),
   coupons: (limit = 50, offset = 0) =>

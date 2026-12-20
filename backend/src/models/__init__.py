@@ -6,11 +6,12 @@ from src.models.events import AIGeneratedExercise, AIGeneratedGame, UserEvent
 from src.models.gamification import GameAttempt, Goal, UserGameProgress
 from src.models.learning import Difficulty, Exercise, ExerciseAnswer, Lesson, LessonProgress, Module, ModuleItem
 from src.models.learning_outcome import LearningOutcome
+from src.models.email_verification_token import EmailVerificationToken
 from src.models.password_reset_token import PasswordResetToken
 from src.models.recommendation_log import RecommendationLog
 from src.models.refresh_token import RefreshToken
 from src.models.static_game import StaticGame
-from src.models.subscription import Coupon, DiscountType, PlanCycle, ProcessedWebhookEvent, Subscription, SubscriptionStatus
+from src.models.subscription import Coupon, CouponRedemption, DiscountType, PlanCycle, ProcessedWebhookEvent, Subscription, SubscriptionRefund, SubscriptionStatus
 from src.models.support import SupportTicket, SupportTicketCategory, SupportTicketMessage, SupportTicketStatus
 from src.models.user import StudentProfile, User, UserRole
 
@@ -24,6 +25,7 @@ __all__ = [
     "AIKnowledgeChunk",
     "AIKnowledgeDocument",
     "Coupon",
+    "CouponRedemption",
     "DiscountType",
     "Difficulty",
     "Essay",
@@ -43,6 +45,7 @@ __all__ = [
     "Module",
     "ModuleItem",
     "PlanCycle",
+    "EmailVerificationToken",
     "PasswordResetToken",
     "ProcessedWebhookEvent",
     "RecommendationLog",
@@ -51,6 +54,7 @@ __all__ = [
     "StaticGame",
     "StudentProfile",
     "Subscription",
+    "SubscriptionRefund",
     "SubscriptionStatus",
     "SupportTicket",
     "SupportTicketCategory",
