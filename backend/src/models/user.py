@@ -44,7 +44,6 @@ class User(Base):
     # Codigo de indicacao (AMIGO-XXXXXX), gerado sob demanda; ver services/referral_service.py.
     referral_code: Mapped[str | None] = mapped_column(String(40), unique=True, index=True, nullable=True)
 
-
     # Confirmação de e-mail (link de uso único enviado no cadastro). None = ainda não verificado;
     # só assina depois de verificar. Usuários anteriores à feature foram migrados como verificados.
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
