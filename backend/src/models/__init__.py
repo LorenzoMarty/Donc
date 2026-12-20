@@ -9,6 +9,7 @@ from src.models.learning_outcome import LearningOutcome
 from src.models.email_verification_token import EmailVerificationToken
 from src.models.password_reset_token import PasswordResetToken
 from src.models.recommendation_log import RecommendationLog
+from src.models.referral import Referral
 from src.models.refresh_token import RefreshToken
 from src.models.static_game import StaticGame
 from src.models.subscription import Coupon, CouponRedemption, DiscountType, PlanCycle, ProcessedWebhookEvent, Subscription, SubscriptionRefund, SubscriptionStatus
@@ -49,6 +50,7 @@ __all__ = [
     "PasswordResetToken",
     "ProcessedWebhookEvent",
     "RecommendationLog",
+    "Referral",
     "RefreshToken",
     "StudentLearningProfile",
     "StaticGame",

@@ -6,6 +6,7 @@ from src.dependencies import require_admin
 from src.models import DiscountType, User
 from src.schemas.admin_subscriptions import (
     AdminSubscriberRead,
+    AdminReferralsResponse,
     AdminSubscribersResponse,
     CouponCreateRequest,
     CouponListResponse,
@@ -18,6 +19,7 @@ from src.schemas.admin_subscriptions import (
 from src.schemas.common import ApiResponse, success_response
 from src.services.admin_subscription_service import AdminSubscriptionService
 from src.services.coupon_service import CouponService
+from src.services.referral_service import ReferralService
 from src.services.funnel_service import FunnelService
 from src.services.refund_service import RefundService
 
@@ -81,6 +83,17 @@ def refund_subscriber(
 def reconciliation(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> ApiResponse[list[ReconciliationIssueRead]]:
     issues = RefundService(db).reconcile()
     return success_response([ReconciliationIssueRead(**issue.__dict__) for issue in issues])
+
+
+@router.get("/referrals", response_model=ApiResponse[AdminReferralsResponse])
+def referrals_overview(_: User = Depends(require_admin), db: Session = Depends(get_db)) -> ApiResponse[AdminReferralsResponse]:
+    return success_response(AdminReferralsResponse(**ReferralService(db).admin_overview()))
+
+
+@router.post("/referrals/{referral_id}/apply-reward", response_model=ApiResponse[None])
+def apply_referral_reward(referral_id: int, _: User = Depends(require_admin), db: Session = Depends(get_db)) -> ApiResponse[None]:
+    ReferralService(db).mark_reward_applied(referral_id)
+    return success_response(None, "Crédito marcado como aplicado.")
 
 
 @router.get("/coupons", response_model=ApiResponse[CouponListResponse])

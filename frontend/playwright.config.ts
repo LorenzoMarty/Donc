@@ -38,6 +38,8 @@ export default defineConfig({
         FRONTEND_ORIGIN: "http://localhost:3100",
         // Os specs logam o mesmo aluno demo dezenas de vezes por minuto: o limite padrao (10/min) daria 429.
         AUTH_RATE_LIMIT_PER_MINUTE: "1000",
+        // Os specs cadastram contas novas a partir do mesmo IP: o limite padrao (5/dia) bloquearia a sexta.
+        REGISTER_PER_IP_PER_DAY: "1000",
       },
     },
     {

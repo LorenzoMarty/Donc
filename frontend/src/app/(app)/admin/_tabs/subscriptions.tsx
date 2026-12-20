@@ -12,6 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { LoadingCard } from "@/components/shared/loading-card";
 import { formatBRLCents } from "@/lib/format";
+import { ReferralsSection } from "@/app/(app)/admin/_tabs/referrals-section";
 import { FunnelSection } from "@/app/(app)/admin/_tabs/funnel-section";
 import { adminSubscriptionApi } from "@/services/api";
 import { ReconciliationSection, RefundButton } from "@/app/(app)/admin/_tabs/refund-reconciliation";
@@ -110,6 +111,9 @@ export function SubscriptionsTab() {
           <p className="text-xs text-muted-foreground">Média mensal por assinante ativo</p>
         </div>
       </div>
+
+      <ReferralsSection />
+
 
       <FunnelSection />
 

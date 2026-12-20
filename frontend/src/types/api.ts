@@ -53,6 +53,30 @@ export type AdminSubscriber = {
   canceled_at: string | null;
 };
 
+export type ReferralSummary = {
+  code: string;
+  discount_percent: number;
+  pending_count: number;
+  rewarded_count: number;
+  credits_available: number;
+};
+
+export type AdminReferrals = {
+  total: number;
+  pending: number;
+  rewarded: number;
+  credits_open: number;
+  top_referrers: { user_id: number; name: string; email: string; rewarded: number }[];
+  items: {
+    id: number;
+    referrer_email: string;
+    referred_email: string;
+    status: "pending" | "rewarded";
+    created_at: string;
+    reward_applied: boolean;
+  }[];
+};
+
 export type AdminFunnel = {
   days: number;
   signups: number;
@@ -87,13 +111,7 @@ export type AdminSubscribersResponse = {
   churn_rate_30d?: number;
 };
 
-export type SupportTicketCategory =
-  | "billing"
-  | "technical_bug"
-  | "correction_question"
-  | "account_access"
-  | "suggestion"
-  | "other";
+export type SupportTicketCategory = "billing" | "technical_bug" | "correction_question" | "account_access" | "suggestion" | "other";
 export type SupportTicketStatus = "open" | "resolved";
 
 export type SupportMessage = {
@@ -163,17 +181,7 @@ export type ChartPoint = {
 export type SupportingText = {
   title: string;
   content: string;
-  type:
-    | "motivador"
-    | "dados"
-    | "repertorio"
-    | "imagem"
-    | "grafico"
-    | "infografico"
-    | "postagem"
-    | "manchete"
-    | "tirinha"
-    | "charge";
+  type: "motivador" | "dados" | "repertorio" | "imagem" | "grafico" | "infografico" | "postagem" | "manchete" | "tirinha" | "charge";
   chart_points?: ChartPoint[] | null;
   stat_items?: ChartPoint[] | null;
   comic_panels?: string[] | null;
@@ -259,7 +267,15 @@ export type Dashboard = {
   trend: { label: string; score: number }[];
   recent_lessons: { id: number; title: string; module: string; progress_percent: number }[];
   pending_exercises: { id: number; skill: string; difficulty: string }[];
-  recent_essays: { id: number; title: string; theme_title: string; status: Essay["status"]; word_count: number; score: number | null; updated_at: string }[];
+  recent_essays: {
+    id: number;
+    title: string;
+    theme_title: string;
+    status: Essay["status"];
+    word_count: number;
+    score: number | null;
+    updated_at: string;
+  }[];
   suggested_lessons: { id: number; title: string; module: string; progress_percent: number }[];
   goals: { id: number; title: string; current: number; target: number; unit: string; completed: boolean; due_date?: string | null }[];
   next_action: NextRecommendedAction;
@@ -612,7 +628,14 @@ export type AITelemetry = {
   workflows: WorkflowStats[];
   models: ModelStats[];
   daily: DailyUsage[];
-  top_users: { user_id: number; label: string; total_tokens: number; cost_usd_cents: number; cost_usd_micros: number; cost_brl_cents: number }[];
+  top_users: {
+    user_id: number;
+    label: string;
+    total_tokens: number;
+    cost_usd_cents: number;
+    cost_usd_micros: number;
+    cost_brl_cents: number;
+  }[];
 };
 
 export type UserActivity = {

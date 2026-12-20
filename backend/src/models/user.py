@@ -41,6 +41,9 @@ class User(Base):
     # Aceite dos Termos de Uso/Privacidade (LGPD): quando e qual versão do texto. None = nunca aceitou.
     terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     terms_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Codigo de indicacao (AMIGO-XXXXXX), gerado sob demanda; ver services/referral_service.py.
+    referral_code: Mapped[str | None] = mapped_column(String(40), unique=True, index=True, nullable=True)
+
     # Confirmação de e-mail (link de uso único enviado no cadastro). None = ainda não verificado;
     # só assina depois de verificar. Usuários anteriores à feature foram migrados como verificados.
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

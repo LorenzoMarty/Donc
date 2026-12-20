@@ -27,6 +27,7 @@ export type {
   Module,
   NextRecommendedAction,
   AuthResponse,
+  ReferralSummary,
   ReconciliationIssue,
   Subscription,
   SubscriptionPayment,
