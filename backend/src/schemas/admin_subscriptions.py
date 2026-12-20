@@ -83,3 +83,48 @@ class AdminReferralsResponse(BaseModel):
     credits_open: int
     top_referrers: list[ReferralTopRead]
     items: list[ReferralItemRead]
+
+
+    active_count: int = 0
+    canceled_30d: int = 0
+    churn_rate_30d: float = 0.0
+
+
+class FunnelStepRead(BaseModel):
+    key: str
+    label: str
+    count: int
+    pct: float
+
+
+class RetentionRead(BaseModel):
+    eligible: int
+    retained: int
+    rate: float
+
+
+class FunnelResponse(BaseModel):
+    days: int
+    signups: int
+    steps: list[FunnelStepRead]
+    first_action_median_minutes: float | None
+    first_action_within_target_pct: float
+    retention_d1: RetentionRead
+    retention_d7: RetentionRead
+
+
+class RefundRead(BaseModel):
+    mp_payment_id: str
+    amount_cents: int
+    refunded_at: datetime
+    admin_user_id: int | None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReconciliationIssueRead(BaseModel):
+    kind: Literal["active_without_payment", "remote_without_local", "status_mismatch", "lookup_failed"]
+    detail: str
+    user_id: int | None = None
+    email: str | None = None
+    mp_preapproval_id: str | None = None

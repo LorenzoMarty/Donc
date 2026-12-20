@@ -20,6 +20,15 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 30
     auth_rate_limit_per_minute: int = 10
+    # Contas novas por IP em 24h (0 desliga). Cadastro em massa e cupom em conta descartavel.
+    register_per_ip_per_day: int = 5
+    # Confia no X-Forwarded-For (so ligar atras do Caddy; ver utils/client_ip.py).
+    trust_forwarded_for: bool = False
+    # Cloudflare Turnstile no cadastro e na recuperacao de senha; sem a chave, a checagem e pulada.
+    turnstile_secret_key: str | None = None
+    # Login com Google (Google Identity Services). Sem GOOGLE_CLIENT_ID a rota responde 503.
+    google_client_id: str | None = None
+    google_jwks_url: str = "https://www.googleapis.com/oauth2/v3/certs"
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o"
     openai_fallback_model: str = "gpt-4o-mini"
@@ -68,6 +77,9 @@ class Settings(BaseSettings):
     # bastante pra nao atrapalhar uso normal, mas protege contra geracao descontrolada.
     ai_daily_cost_limit_micro_usd_per_user: int = 2_000_000  # ~US$2/dia por usuario
     ai_daily_cost_limit_micro_usd_per_workflow: int = 1_000_000  # ~US$1/dia por usuario+workflow
+    # Cota mensal de correcoes de redacao por usuario (mes UTC). 0 = sem limite (valor a definir pelo
+    # dono: custo medio por correcao x cota < ~25% do preco do plano).
+    essay_monthly_quota: int = 0
     seed_demo_data: bool = False
     seed_admin_password: str = "12345678"  # default só para dev local; sobrescreva via env em qualquer ambiente compartilhado
     frontend_origin: str = "http://localhost:3000"
@@ -82,11 +94,20 @@ class Settings(BaseSettings):
     subscription_grace_period_days: int = 3
     # Indicacao de amigos: desconto do indicado (percentual, mesmo mecanismo do cupom).
     referral_discount_percent: int = 20
+
+
+    # Prazo de arrependimento (CDC art. 49): reembolso total pelo admin so dentro desta janela.
+    refund_window_days: int = 7
     # E-mail transacional (Resend via HTTP). Sem RESEND_API_KEY o envio vira log-only (dev/testes).
     resend_api_key: str | None = None
     email_from: str = "Donc <nao-responda@donc.com.br>"
     password_reset_token_minutes: int = 60
+    email_verification_token_hours: int = 24
+    email_verification_resend_cooldown_seconds: int = 60
     sentry_dsn: str | None = None
+    # Analytics de produto (PostHog cloud EU, free). Sem a chave vira no-op. Ver docs/analytics.md.
+    posthog_api_key: str | None = None
+    posthog_host: str = "https://eu.i.posthog.com"
     # Versão vigente dos Termos/Privacidade; gravada em User.terms_version no aceite. Subir ao revisar o texto.
     legal_terms_version: str = "2026-10-12"
 
@@ -112,6 +133,7 @@ class Settings(BaseSettings):
         "mercadopago_webhook_secret",
         "resend_api_key",
         "sentry_dsn",
+        "posthog_api_key",
         mode="before",
     )
     @classmethod

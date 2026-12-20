@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 from src.config.settings import settings
 from src.middlewares.errors import AppError
 from src.models import PlanCycle, SubscriptionStatus, User
-from src.models.subscription import ProcessedWebhookEvent, Subscription
+from src.utils.email_normalize import normalize_email
+from src.models.subscription import CouponRedemption, ProcessedWebhookEvent, Subscription
 from src.repositories.subscriptions import SubscriptionRepository
-from src.services import email_service
+from src.services import analytics, email_service
 from src.services.coupon_service import CouponService
 from src.services.referral_service import ReferralService
 from src.services.mercadopago_client import MercadoPagoClient
@@ -53,6 +54,7 @@ class SubscriptionService:
                 final_amount = max(0, base_amount - round(base_amount * settings.referral_discount_percent / 100))
             else:
                 final_amount, coupon = self.coupons.validate_and_apply(coupon_code, base_amount_cents=base_amount, now=now)
+                self._ensure_coupon_not_reused(user, existing, coupon)
 
         if referral_code is None:
             self.referrals.discard_pending(user.id)
@@ -77,6 +79,35 @@ class SubscriptionService:
         subscription.grace_until = None
         saved = self.repository.save(subscription)
         return saved, mp_result["init_point"]
+
+    def _ensure_coupon_not_reused(self, user: User, existing: Subscription | None, coupon) -> None:
+        """Um cupom por conta e, nos de uso limitado, um por pessoa: aliases do mesmo e-mail
+        (`nome+x@`, pontos no Gmail) contam como a mesma conta descartavel."""
+        reused = AppError("Você já usou este cupom.", status_code=400, code="coupon_already_used")
+        already = self.db.scalar(
+            select(CouponRedemption.id).where(CouponRedemption.coupon_code == coupon.code, CouponRedemption.user_id == user.id)
+        )
+        if already or (existing and existing.coupon_applied and existing.coupon_code == coupon.code):
+            raise reused
+        if coupon.max_uses is None:
+            return
+        wanted = normalize_email(user.email)
+        redeemed = self.db.execute(
+            select(User.email)
+            .join(CouponRedemption, CouponRedemption.user_id == User.id)
+            .where(CouponRedemption.coupon_code == coupon.code, CouponRedemption.user_id != user.id)
+        ).scalars()
+        in_progress = self.db.execute(
+            select(User.email)
+            .join(Subscription, Subscription.user_id == User.id)
+            .where(
+                Subscription.coupon_code == coupon.code,
+                Subscription.user_id != user.id,
+                Subscription.status.in_((SubscriptionStatus.PENDING, SubscriptionStatus.ACTIVE, SubscriptionStatus.GRACE)),
+            )
+        ).scalars()
+        if any(normalize_email(email) == wanted for email in (*redeemed, *in_progress)):
+            raise reused
 
     def handle_webhook(self, payload: dict, headers: dict) -> None:
         data_id = str((payload.get("data") or {}).get("id") or "")
@@ -147,6 +178,7 @@ class SubscriptionService:
             if subscription.coupon_code and not subscription.coupon_applied:
                 self.coupons.record_redemption(subscription.coupon_code)
                 subscription.coupon_applied = True
+                self.db.add(CouponRedemption(coupon_code=subscription.coupon_code, user_id=subscription.user_id))
 
         self.repository.save(subscription)
         self._notify_status_change(subscription, previous_status)
@@ -158,6 +190,7 @@ class SubscriptionService:
         if not user:
             return
         if subscription.status == SubscriptionStatus.ACTIVE and previous_status == SubscriptionStatus.PENDING:
+            analytics.capture("subscription_activated", user.id, cycle=str(getattr(subscription.cycle, "value", subscription.cycle)))
             email_service.fire_and_forget(email_service.send_payment_approved, to=user.email, name=user.name)
         elif subscription.status == SubscriptionStatus.GRACE:
             email_service.fire_and_forget(
@@ -166,6 +199,39 @@ class SubscriptionService:
         elif subscription.status == SubscriptionStatus.CANCELED and subscription.canceled_at is None:
             # canceled_at preenchido = cancelamento iniciado pelo aluno (cancel() ja avisou).
             email_service.fire_and_forget(email_service.send_subscription_canceled, to=user.email, name=user.name)
+
+    def payment_history(self, user: User) -> list[dict]:
+        """Cobrancas reais da assinatura, direto do Mercado Pago (mais recentes primeiro)."""
+        subscription = self.repository.get_by_user_id(user.id)
+        if not subscription or not subscription.mp_preapproval_id:
+            return []
+        items = []
+        for raw in self.mp_client.list_authorized_payments(subscription.mp_preapproval_id):
+            payment_status = (raw.get("payment") or {}).get("status")
+            if payment_status == "approved":
+                status = "paid"
+            elif payment_status == "rejected" or raw.get("status") == "cancelled":
+                status = "failed"
+            elif raw.get("status") == "recycling":
+                status = "retrying"  # recusada, com nova tentativa agendada: não pode parecer cobrança futura normal
+            else:
+                status = "pending"
+            raw_date = raw.get("debit_date") or raw.get("date_created")
+            try:
+                date = datetime.fromisoformat(raw_date.replace("Z", "+00:00")) if raw_date else None
+                if date is not None and date.tzinfo is None:
+                    date = date.replace(tzinfo=UTC)  # sem offset = UTC, nunca naive (a ordenação compara com aware)
+            except (ValueError, AttributeError):
+                date = None  # um item malformado não derruba o histórico inteiro
+            items.append(
+                {
+                    "id": str(raw.get("id")),
+                    "status": status,
+                    "amount_cents": round(float(raw.get("transaction_amount") or 0) * 100),
+                    "date": date,
+                }
+            )
+        return sorted(items, key=lambda item: item["date"] or datetime.min.replace(tzinfo=UTC), reverse=True)
 
     def cancel(self, user: User) -> Subscription:
         subscription = self.repository.get_by_user_id(user.id)

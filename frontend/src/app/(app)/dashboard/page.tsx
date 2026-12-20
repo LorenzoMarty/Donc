@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Check, FileText, Flame, Gamepad2, PenLine, Sparkles, Target, User, Video } from "lucide-react";
 
+import { DailyMissionCard } from "@/components/shared/daily-mission-card";
 import { ErrorState } from "@/components/shared/error-state";
 import { FolhinhaMascot } from "@/components/shared/folhinha-mascot";
 import { LoadingCard } from "@/components/shared/loading-card";
@@ -106,15 +107,17 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <DailyMissionCard dashboard={data} />
+
       <section className="mt-4 flex flex-wrap gap-4">
         {draftEssay ? (
           <ContinueWritingCard essay={draftEssay} />
         ) : (
           <div className="comfortable-card flex min-w-0 flex-1 basis-[340px] flex-col justify-between gap-4 rounded-card bg-primary text-primary-foreground shadow-accent sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 basis-[220px]">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85">{heroCopy.eyebrow}</p>
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-primary-foreground">{heroCopy.eyebrow}</p>
               <p className="font-display mt-2 text-[22px] font-medium leading-tight">{heroCopy.title}</p>
-              <p className="mt-1 text-[13px] text-primary-foreground/85">{heroCopy.description}</p>
+              <p className="mt-1 text-[13px] text-primary-foreground">{heroCopy.description}</p>
             </div>
             <Link
               href="/redacao"
@@ -134,7 +137,7 @@ export default function DashboardPage() {
           items={[
             { icon: Sparkles, tone: "g", label: "Nota média", value: average ? String(average) : "--", unit: "/1000", delta: bestScore ? `melhor nota ${bestScore}` : "envie uma redação", up: average > 0 },
             { icon: FileText, tone: "b", label: "Redações", value: String(essaysWritten), unit: "enviadas", delta: `${essaysWritten} no total`, up: null },
-            { icon: Flame, tone: "a", label: "Sequência", value: String(streak), unit: "dias", delta: streak > 0 ? "sequência ativa" : "comece hoje", up: streak > 0 },
+            { icon: Flame, tone: "a", label: "Sequência", value: String(streak), unit: "dias", delta: streak > 0 ? (data.streak_freeze_available !== false ? "congelamento da semana disponível" : "congelamento da semana usado") : "comece hoje", up: streak > 0 },
             { icon: Video, tone: "v", label: "Aulas", value: String(completedLessons), unit: "assistidas", delta: `${data.progress_general ?? 0}% do percurso`, up: completedLessons > 0 },
           ]}
         />
@@ -520,12 +523,12 @@ function ContinueWritingCard({ essay }: { essay: NonNullable<Dashboard["recent_e
   return (
     <div className="comfortable-card flex min-w-0 flex-1 basis-[340px] flex-col justify-between gap-4 rounded-card bg-primary text-primary-foreground shadow-accent sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1 basis-[220px]">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-primary-foreground/85">Continue de onde parou</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-primary-foreground">Continue de onde parou</p>
         <p className="font-display mt-2 text-[22px] font-medium leading-tight">{essay.title || essay.theme_title}</p>
         <div className="mt-2.5 h-1.5 max-w-[240px] overflow-hidden rounded-full bg-white/28">
           <div className="h-full rounded-full bg-white" style={{ width: `${progressPercent}%` }} />
         </div>
-        <p className="mt-1.5 text-[12px] text-primary-foreground/85">Rascunho · {essay.word_count} palavras escritas</p>
+        <p className="mt-1.5 text-[12px] text-primary-foreground">Rascunho · {essay.word_count} palavras escritas</p>
       </div>
       <Link
         href={`/redacao?essay=${essay.id}`}

@@ -14,6 +14,12 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     accept_terms: bool = False
+    turnstile_token: str | None = Field(default=None, max_length=2048)
+
+
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(min_length=20, max_length=4096)
+    accept_terms: bool = False
 
 
 class LoginRequest(BaseModel):
@@ -23,11 +29,28 @@ class LoginRequest(BaseModel):
 
 class PasswordRecoveryRequest(BaseModel):
     email: EmailStr
+    turnstile_token: str | None = Field(default=None, max_length=2048)
 
 
 class ResetPasswordRequest(BaseModel):
     token: str = Field(min_length=10, max_length=200)
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class VerifyEmailRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class UpdatePreferencesRequest(BaseModel):
+    reminders_enabled: bool
+
+
+class UnsubscribeRemindersRequest(BaseModel):
+    token: str = Field(min_length=3, max_length=120)
 
 
 class UpdateMeRequest(BaseModel):
@@ -47,6 +70,8 @@ class UserRead(BaseModel):
     streak_days: int
     daily_goal_minutes: int
     created_at: datetime
+    email_verified: bool = True
+    reminders_enabled: bool = True
 
     model_config = ConfigDict(from_attributes=True)
 
