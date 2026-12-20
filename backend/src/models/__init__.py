@@ -12,7 +12,7 @@ from src.models.recommendation_log import RecommendationLog
 from src.models.refresh_token import RefreshToken
 from src.models.static_game import StaticGame
 from src.models.subscription import Coupon, CouponRedemption, DiscountType, PlanCycle, ProcessedWebhookEvent, Subscription, SubscriptionRefund, SubscriptionStatus
-from src.models.support import SupportTicket, SupportTicketCategory, SupportTicketStatus
+from src.models.support import SupportTicket, SupportTicketCategory, SupportTicketMessage, SupportTicketStatus
 from src.models.user import StudentProfile, User, UserRole
 
 __all__ = [
@@ -58,6 +58,7 @@ __all__ = [
     "SubscriptionStatus",
     "SupportTicket",
     "SupportTicketCategory",
+    "SupportTicketMessage",
     "SupportTicketStatus",
     "User",
     "UserEvent",

@@ -32,6 +32,8 @@ export type {
   SubscriptionPayment,
   SubscriptionCycle,
   SubscriptionStatus,
+  SupportMessage,
+  SupportTicket,
   SupportTicketCategory,
   SupportTicketStatus,
   User,
