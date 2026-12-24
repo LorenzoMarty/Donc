@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { AreaSwitcher } from "@/features/reading/area-switcher";
 import { ChallengeCard } from "@/features/reading/challenge-card";
 import { ProgressList } from "@/features/reading/progress-list";
+import { useAuth } from "@/providers/app-providers";
 import { readingApi, type ReadingHome, type ReadingSkillProgress, type ReadingStatus, type ReadingTrail } from "@/services/reading-service";
 
-const SKIP_KEY = "donc.reading.skip-diagnostic";
+// Por aluno: o navegador pode ser compartilhado.
+const skipKey = (userId: number | undefined) => `donc.reading.skip-diagnostic.${userId ?? "anon"}`;
 
 type Data = { home: ReadingHome; trails: ReadingTrail[]; progress: ReadingSkillProgress[] };
 
@@ -19,8 +21,8 @@ export default function ReadingPage() {
   const [status, setStatus] = useState<ReadingStatus | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
-  // Só lido depois que os dados chegam (nunca no HTML do servidor), então não há divergência de hidratação.
-  const [skipped, setSkipped] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(SKIP_KEY) === "1");
+  const { user } = useAuth();
+  const [skippedNow, setSkipped] = useState(false);
 
   const fail = useCallback((err: unknown) => setError(err instanceof Error ? err.message : "Não foi possível carregar a Leitura."), []);
 
@@ -62,6 +64,8 @@ export default function ReadingPage() {
   if (!data) return <LoadingCard />;
   const { home, trails, progress } = data;
   const next = home.in_progress ?? home.recommended;
+  // Só lido depois que os dados chegam (nunca no HTML do servidor).
+  const skipped = skippedNow || window.localStorage.getItem(skipKey(user?.id)) === "1";
   const diagnostic = skipped ? [] : home.diagnostic;
 
   return (
@@ -79,7 +83,7 @@ export default function ReadingPage() {
             ))}
           </div>
           <Button variant="ghost" className="mt-2 min-h-[44px]" onClick={() => {
-              window.localStorage.setItem(SKIP_KEY, "1");
+              window.localStorage.setItem(skipKey(user?.id), "1");
               setSkipped(true);
             }}>
             Pular por agora

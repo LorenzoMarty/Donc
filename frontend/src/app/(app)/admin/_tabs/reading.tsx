@@ -80,6 +80,7 @@ export function ReadingTab() {
               <Button
                 variant="outline"
                 className="min-h-[44px]"
+                disabled={challenge.status !== "published" && !(text?.source && text?.license)}
                 onClick={() => setStatus(challenge, challenge.status === "published" ? "archived" : "published")}
               >
                 {challenge.status === "published" ? "Arquivar" : "Publicar"}
