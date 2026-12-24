@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
+  BookOpenText,
   FilePenLine,
   Gamepad2,
   History,
@@ -29,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/providers/app-providers";
 import { useWhatsNewUnread } from "@/features/whats-new/use-whats-new-unread";
+import { useReadingEnabled } from "@/features/reading/use-reading-enabled";
 import { useGameStore } from "@/stores/game-store";
 import { useSidebarStore } from "@/stores/sidebar-store";
 import { cn, initials } from "@/utils";
@@ -61,7 +63,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const hydrateFromBackend = useGameStore((s) => s.hydrateFromBackend);
 
-  const navItems = user?.role === "admin" ? [...workspaceNav, { href: "/admin", label: "Administração", icon: ShieldCheck }] : workspaceNav;
+  const readingEnabled = useReadingEnabled(Boolean(user));
+  const studentNav = readingEnabled
+    ? [workspaceNav[0], { href: "/leitura", label: "Leitura", icon: BookOpenText }, ...workspaceNav.slice(1)]
+    : workspaceNav;
+  const navItems = user?.role === "admin" ? [...studentNav, { href: "/admin", label: "Administração", icon: ShieldCheck }] : studentNav;
 
   useEffect(() => {
     if (user) hydrateFromBackend();

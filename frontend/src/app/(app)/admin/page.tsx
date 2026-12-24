@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   BarChart3,
+  BookOpenText,
   Bot,
   ClipboardCheck,
   CreditCard,
@@ -45,6 +46,7 @@ import { AITelemetryTab } from "./_tabs/ai-telemetry";
 import { ContentQualityTab } from "./_tabs/content-quality";
 import { ExercisesTab } from "./_tabs/exercises";
 import { PedagogicalMetricsTab } from "./_tabs/pedagogical-metrics";
+import { ReadingTab } from "./_tabs/reading";
 import { ReviewQueueTab } from "./_tabs/review-queue";
 import { UsersTab } from "./_tabs/users";
 import { AIGamesTab } from "./_tabs/ai-games";
@@ -67,6 +69,7 @@ const NAV_TABS: AdminTab[] = [
   { value: "users", label: "Alunos", description: "Gestão de usuários, progresso e consumo.", section: "Operação", icon: Users },
   { value: "subscriptions", label: "Assinaturas", description: "Assinantes, receita recorrente e cupons de desconto.", section: "Operação", icon: CreditCard },
   { value: "support-tickets", label: "Suporte", description: "Chamados abertos pelos alunos.", section: "Operação", icon: LifeBuoy },
+  { value: "reading", label: "Leitura", description: "Textos, desafios e publicação da área de Leitura.", section: "Conteúdo", icon: BookOpenText },
   { value: "themes", label: "Temas", description: "Temas de redação e textos motivadores.", section: "Conteúdo", icon: FileText },
   { value: "modules", label: "Módulos", description: "Aulas, módulos e ordem do curso.", section: "Conteúdo", icon: LibraryBig },
   { value: "exercises", label: "Exercícios", description: "Questões e atividades pedagógicas.", section: "Conteúdo", icon: ListChecks },
@@ -206,6 +209,10 @@ export default function AdminPage() {
 
           <TabsContent value="support-tickets" className="mt-0">
             <SupportTicketsTab />
+          </TabsContent>
+
+          <TabsContent value="reading" className="mt-0">
+            <ReadingTab />
           </TabsContent>
 
           <TabsContent value="themes" className="mt-0">
