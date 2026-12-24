@@ -75,14 +75,18 @@ class ReadingTutorService:
     def request_review(self, user: User, question_id: int, message: str) -> None:
         question = ReadingService(self.db).question(question_id)
         subject = f"Leitura: revisão humana da pergunta {question.id}"
+        body = f"Desafio {question.challenge_id}: {question.prompt}\n\n{message}"
         pending = select(SupportTicket.id).where(
-            SupportTicket.user_id == user.id, SupportTicket.subject == subject, SupportTicket.status == SupportTicketStatus.OPEN.value
+            SupportTicket.user_id == user.id,
+            SupportTicket.subject == subject,
+            SupportTicket.message == body,
+            SupportTicket.status == SupportTicketStatus.OPEN.value,
         )
         if self.db.scalar(pending.limit(1)):
-            return  # pedido repetido (ex.: página recarregada) não abre outro chamado
+            return  # mesmo pedido repetido (ex.: página recarregada) não abre outro chamado
         SupportService(self.db).create_ticket(
             user_id=user.id,
             category="correction_question",
             subject=subject,
-            message=f"Desafio {question.challenge_id}: {question.prompt}\n\n{message}",
+            message=body,
         )

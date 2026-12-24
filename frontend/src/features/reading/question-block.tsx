@@ -72,7 +72,7 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
           disabled={locked || !answer.trim() || Boolean(result?.can_retry && answer === lastSent)}
           onClick={() =>
             run(async () => {
-              setResult(await readingApi.answer(question.id, answer, Boolean(hint)));
+              setResult(await readingApi.answer(question.id, answer, Boolean(hint || tutorReply)));
               setLastSent(answer);
             })
           }
