@@ -1,7 +1,9 @@
 """Tabela de preços oficial da OpenAI por modelo + cálculo de custo em micro-USD.
 
-Fonte dos preços: https://openai.com/api/pricing/ (USD por 1M de tokens).
-Atualizado em 2026-06. Mudou preço → editar este arquivo (não há API oficial de pricing).
+Fonte dos preços: https://developers.openai.com/api/docs/pricing (USD por 1M de tokens, tier Standard).
+Conferido em 2026-12-24. Mudou preço → editar este arquivo (não há API oficial de pricing).
+Não modelados: desconto de cache (superestima um pouco) e a taxa de contexto longo (>272k tokens de
+entrada), muito acima do tamanho de uma redação.
 
 Custo é calculado em **micro-USD** (1 USD = 1_000_000 micros) para evitar o
 arredondamento-pra-zero que ocorria ao guardar custo por chamada em centavos inteiros.
@@ -29,8 +31,8 @@ class ModelPrice:
 MODEL_PRICING: dict[str, ModelPrice] = {
     "gpt-4o": ModelPrice(input_per_1m=2.50, output_per_1m=10.00),
     "gpt-4o-mini": ModelPrice(input_per_1m=0.15, output_per_1m=0.60),
-    # gpt-5.5: confirmar valor oficial vigente em openai.com/api/pricing antes de produção.
-    "gpt-5.5": ModelPrice(input_per_1m=1.25, output_per_1m=10.00),
+    "gpt-5.5": ModelPrice(input_per_1m=5.00, output_per_1m=30.00),
+    "gpt-6-luna": ModelPrice(input_per_1m=0.10, output_per_1m=0.50),
     "laya": ModelPrice(input_per_1m=0.0, output_per_1m=0.0),  # open source, roda local
     "jev": ModelPrice(input_per_1m=0.042, output_per_1m=0.0),  # TypeSafe Jev: saida gratis
     "text-embedding-3-small": ModelPrice(input_per_1m=0.02, output_per_1m=0.0),
@@ -48,9 +50,10 @@ def _resolve_price(model: str | None) -> ModelPrice:
     if key in MODEL_PRICING:
         return MODEL_PRICING[key]
     # Match tolerante por prefixo (ex.: "gpt-4o-2024-11-20" → "gpt-4o").
-    for known, price in MODEL_PRICING.items():
+    # O nome mais longo vence: "gpt-4o-mini-..." também começa com "gpt-4o".
+    for known in sorted(MODEL_PRICING, key=len, reverse=True):
         if key.startswith(known):
-            return price
+            return MODEL_PRICING[known]
     logger.warning("Modelo de IA sem preço cadastrado: %s — usando DEFAULT_PRICE", model)
     return DEFAULT_PRICE
 
@@ -66,8 +69,10 @@ def cost_micro_usd(model: str | None, input_tokens: int, output_tokens: int) -> 
 
 # Preço flat por imagem gerada (USD) — geração de imagem não é cobrada por token.
 IMAGE_MODEL_PRICING: dict[str, float] = {
-    "gpt-image-1": 0.04,  # fora da listagem da API; mantido p/ historico
-    "gpt-image-2.5-flare": 0.04,  # estimativa: conferir na pagina de precos (#97)
+    "gpt-image-1": 0.04,
+    # A OpenAI cobra por token (saída de imagem a US$ 30/1M). Valor de uma chamada real 1024x1024
+    # em 2026-12-24: 1756 tokens de saída ≈ US$ 0,053.
+    "gpt-image-2.5-flare": 0.053,
 }
 
 DEFAULT_IMAGE_PRICE_USD = 0.04
