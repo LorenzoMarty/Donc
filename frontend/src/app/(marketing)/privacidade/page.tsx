@@ -62,6 +62,10 @@ export default function PrivacyPage() {
           as sessões. Mantemos apenas os registros de pagamento pelo prazo fiscal de 5 anos, sem seus dados pessoais, e métricas de custo de
           IA sem vínculo com você.
         </p>
+        <p>
+          Na área de Leitura (piloto para maiores de 18 anos), o texto das respostas abertas é apagado após 12 meses; ficam apenas o
+          resultado e a habilidade praticada, enquanto a conta existir. Se você conversar com o tutor, a sua tentativa é enviada à OpenAI.
+        </p>
       </section>
     </LegalPage>
   );

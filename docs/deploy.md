@@ -54,3 +54,11 @@ O app **não grava arquivos em disco**: não há upload (nenhum `UploadFile`/esc
 | Dados (`postgres-data`) | VPS | `backup.sh` + off-site (acima) |
 
 Se um dia houver upload, mover para object storage (R2/B2) e incluir no backup antes de liberar. Restauração completa em máquina limpa = `setup-vps.sh` + clone + `.env.production` + `restore.sh` (seção acima); não há outro estado a recuperar.
+
+## Retenção das respostas de Leitura
+
+Agende no crontab do servidor, uma vez por dia (o prazo vem de `READING_ANSWER_RETENTION_DAYS`):
+
+```cron
+17 3 * * * cd /caminho/do/repo && docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend python -m src.scripts.purge_reading_answers
+```
