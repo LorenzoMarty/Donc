@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -93,7 +93,7 @@ class Settings(BaseSettings):
     subscription_price_annual_cents: int = 58_800
     subscription_grace_period_days: int = 3
     # Indicacao de amigos: desconto do indicado (percentual, mesmo mecanismo do cupom).
-    referral_discount_percent: int = 20
+    referral_discount_percent: int = Field(default=20, ge=0, le=100)
 
 
     # Prazo de arrependimento (CDC art. 49): reembolso total pelo admin so dentro desta janela.

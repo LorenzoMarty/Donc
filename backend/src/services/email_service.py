@@ -71,7 +71,7 @@ def send_welcome(*, to: str, name: str) -> bool:
 def send_referral_reward(*, to: str, name: str) -> bool:
     body = (
         f"<p>{html.escape(name)}, uma pessoa que você indicou acabou de assinar o Donc! "
-        "Você ganhou 1 mês grátis, que aplicamos na sua próxima cobrança.</p>"
+        "Você ganhou 1 crédito de 1 mês grátis. Nossa equipe aplica o crédito em uma próxima cobrança.</p>"
     )
     return send_email(to=to, subject="Sua indicação virou assinatura", html_body=_layout("Indicação confirmada", body, ("Ver meu perfil", _app_url("/perfil"))))
 

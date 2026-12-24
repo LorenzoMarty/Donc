@@ -14,7 +14,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -102,12 +102,27 @@ class ReferralService:
         referral = self.db.scalar(select(Referral).where(Referral.referred_id == referred_id, Referral.status == "pending"))
         if referral is None:
             return None
-        referral.status = "rewarded"
-        referral.rewarded_at = datetime.now(UTC)
+        # Update condicional: entre dois webhooks simultâneos, só um ganha a linha e manda o e-mail.
+        claimed = self.db.execute(
+            update(Referral)
+            .where(Referral.id == referral.id, Referral.status == "pending")
+            .values(status="rewarded", rewarded_at=datetime.now(UTC))
+        ).rowcount
+        if not claimed:
+            return None
+        self.db.refresh(referral)
         referrer = self.db.get(User, referral.referrer_id)
         if referrer is not None:
             email_service.fire_and_forget(email_service.send_referral_reward, to=referrer.email, name=referrer.name)
         return referral
+
+    def revoke_on_refund(self, referred_id: int) -> None:
+        """Indicado reembolsado não gera crédito. Crédito já aplicado fica como está (ajuste manual)."""
+        self.db.execute(
+            update(Referral)
+            .where(Referral.referred_id == referred_id, Referral.status == "rewarded", Referral.reward_applied_at.is_(None))
+            .values(status="revoked")
+        )
 
     # --- admin ---
 
