@@ -10,6 +10,7 @@ from sqlalchemy import select
 from src.middlewares.errors import AppError
 from src.models import PlanCycle
 from src.models.referral import Referral
+from src.schemas.admin_subscriptions import AdminReferralsResponse
 from src.services.coupon_service import CouponService
 from src.services.referral_service import ReferralService
 from src.services.subscription_service import SubscriptionService
@@ -76,3 +77,31 @@ def test_referral_prefix_is_reserved_for_coupons():
     with pytest.raises(AppError) as error:
         CouponService(db).create(code="amigo-abc", discount_type="percentage", discount_value=10)
     assert error.value.code == "coupon_code_reserved"
+
+
+def test_refund_before_the_webhook_blocks_the_reward():
+    db, _, _, friend, _ = _referred()
+    referrals = ReferralService(db)
+    referrals.revoke_on_refund(friend.id)
+    assert referrals.reward_on_first_payment(friend.id) is None
+
+
+def test_admin_overview_accepts_a_revoked_referral():
+    db, _, _, friend, _ = _referred()
+    referrals = ReferralService(db)
+    referrals.revoke_on_refund(friend.id)
+    overview = referrals.admin_overview()
+    AdminReferralsResponse(**overview)
+
+
+def test_late_webhook_with_a_stale_read_does_not_reward_twice(monkeypatch):
+    """Simula o segundo webhook: ele leu "pendente", mas a linha já foi reivindicada."""
+    db, _, _, friend, _ = _referred()
+    referrals = ReferralService(db)
+    stale = db.scalar(select(Referral).where(Referral.referred_id == friend.id))
+    sent = []
+    monkeypatch.setattr("src.services.email_service.fire_and_forget", lambda *a, **k: sent.append(1))
+    assert referrals.reward_on_first_payment(friend.id) is not None
+    monkeypatch.setattr(db, "scalar", lambda *a, **k: stale)
+    assert referrals.reward_on_first_payment(friend.id) is None
+    assert len(sent) == 1

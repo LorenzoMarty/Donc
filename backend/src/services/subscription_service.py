@@ -180,8 +180,9 @@ class SubscriptionService:
 
         if previous_status == SubscriptionStatus.PENDING and subscription.status == SubscriptionStatus.ACTIVE:
             self.referrals.reward_on_first_payment(subscription.user_id)
-            # Código de indicação não é cupom: não gera resgate.
-            is_coupon = bool(subscription.coupon_code) and not subscription.coupon_code.startswith("AMIGO-")
+            # Código de indicação não é cupom: só gera resgate se existir um cupom com esse código
+            # (cupons antigos com o prefixo AMIGO- continuam contando).
+            is_coupon = bool(subscription.coupon_code) and self.coupons.repository.get_by_code(subscription.coupon_code) is not None
             if is_coupon and not subscription.coupon_applied:
                 self.coupons.record_redemption(subscription.coupon_code)
                 subscription.coupon_applied = True

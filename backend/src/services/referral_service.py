@@ -120,7 +120,7 @@ class ReferralService:
         """Indicado reembolsado não gera crédito. Crédito já aplicado fica como está (ajuste manual)."""
         self.db.execute(
             update(Referral)
-            .where(Referral.referred_id == referred_id, Referral.status == "rewarded", Referral.reward_applied_at.is_(None))
+            .where(Referral.referred_id == referred_id, Referral.status.in_(("pending", "rewarded")), Referral.reward_applied_at.is_(None))
             .values(status="revoked")
         )
 
