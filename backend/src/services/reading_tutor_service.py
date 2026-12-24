@@ -3,10 +3,12 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.agents.reading_tutor import ReadingTutorAgent
-from src.models import ReadingQuestion, User
+from src.models import ReadingAttempt, ReadingQuestion, SupportTicket, User
+from src.models.support import SupportTicketStatus
 from src.schemas.reading import ReadingTutorReply
 from src.services.ai_telemetry import record_ai_interaction
 from src.services.reading_service import ReadingService
@@ -49,11 +51,15 @@ class ReadingTutorService:
         check_ai_rate_limit(user.id)
         check_ai_daily_quota(self.db, user_id=user.id, workflow=WORKFLOW)
         fallback = question.hint or _DEFAULT_HINT
+        # Antes da primeira resposta o modelo não recebe o gabarito: a evidência de habilidade conta essa tentativa.
+        answered = self.db.scalar(
+            select(ReadingAttempt.id).where(ReadingAttempt.user_id == user.id, ReadingAttempt.question_id == question.id).limit(1)
+        )
         chosen = next((o["text"] for o in question.options if o["key"] == answer.strip()), answer)
         reply = self.agent.guide(
             text=question.challenge.text.body,
             question=question.prompt,
-            reference=_reference(question),
+            reference=_reference(question) if answered else "",
             answer=sanitize_ai_text(chosen, max_chars=800),
             fallback=fallback,
             user_id=user.id,
@@ -68,9 +74,15 @@ class ReadingTutorService:
 
     def request_review(self, user: User, question_id: int, message: str) -> None:
         question = ReadingService(self.db).question(question_id)
+        subject = f"Leitura: revisão humana da pergunta {question.id}"
+        pending = select(SupportTicket.id).where(
+            SupportTicket.user_id == user.id, SupportTicket.subject == subject, SupportTicket.status == SupportTicketStatus.OPEN.value
+        )
+        if self.db.scalar(pending.limit(1)):
+            return  # pedido repetido (ex.: página recarregada) não abre outro chamado
         SupportService(self.db).create_ticket(
             user_id=user.id,
             category="correction_question",
-            subject=f"Leitura: revisão humana da pergunta {question.id}",
+            subject=subject,
             message=f"Desafio {question.challenge_id}: {question.prompt}\n\n{message}",
         )

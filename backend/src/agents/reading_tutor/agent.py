@@ -31,12 +31,9 @@ class ReadingTutorAgent:
         self.runner = runner or AgnoAgentRunner(persist_history=False)
 
     def guide(self, *, text: str, question: str, reference: str, answer: str, fallback: str, user_id: int) -> TutorReply:
-        prompt = f"""
-<texto_base>{text}</texto_base>
-<pergunta>{question}</pergunta>
-<gabarito_nao_revelar>{reference}</gabarito_nao_revelar>
-<tentativa_do_aluno>{escape(answer, quote=False)}</tentativa_do_aluno>
-"""
+        # Tudo escapado: nem o texto curado nem o do aluno fecha uma das marcações.
+        fields = {"texto_base": text, "pergunta": question, "gabarito_nao_revelar": reference, "tentativa_do_aluno": answer}
+        prompt = "\n".join(f"<{tag}>{escape(value, quote=False)}</{tag}>" for tag, value in fields.items() if value)
         return self.runner.run_structured(
             agent_name="ReadingTutorAgent",
             description="Pergunta-guia sobre uma tentativa de leitura.",
