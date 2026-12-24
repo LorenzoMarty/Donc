@@ -66,7 +66,8 @@ def cost_micro_usd(model: str | None, input_tokens: int, output_tokens: int) -> 
 
 # Preço flat por imagem gerada (USD) — geração de imagem não é cobrada por token.
 IMAGE_MODEL_PRICING: dict[str, float] = {
-    "gpt-image-1": 0.04,
+    "gpt-image-1": 0.04,  # fora da listagem da API; mantido p/ historico
+    "gpt-image-2.5-flare": 0.04,  # estimativa: conferir na pagina de precos (#97)
 }
 
 DEFAULT_IMAGE_PRICE_USD = 0.04

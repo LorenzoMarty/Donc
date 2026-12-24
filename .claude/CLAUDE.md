@@ -210,8 +210,8 @@ Detalhe completo (engines, payloads, contrato de missão, como criar missão nov
 | `ENABLE_PGVECTOR` | Extensão vector + seed da base de conhecimento |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | Tracing Langfuse (off se ausentes) |
 | `USD_BRL_FALLBACK_RATE` / `USD_BRL_RATE_TTL_HOURS` | Cotação USD→BRL quando PTAX falha (padrão `5.40`) / TTL do cache (padrão `6`) |
-| `OPENAI_FALLBACK_MODEL` | Modelo usado se `OPENAI_MODEL` falhar (padrão `gpt-4o-mini`) |
-| `OPENAI_IMAGE_MODEL` | Modelo de geração de imagem (padrão `gpt-image-1`) |
+| `OPENAI_FALLBACK_MODEL` | Modelo usado se `OPENAI_MODEL` falhar (padrão `gpt-6-luna`) |
+| `OPENAI_IMAGE_MODEL` | Modelo de geração de imagem (padrão `gpt-image-2.5-flare`) |
 | `OPENAI_EMBEDDING_MODEL` / `OPENAI_EMBEDDING_DIMENSIONS` | Modelo/dimensões de embedding para a base pgvector (padrão `text-embedding-3-small` / `1536`) |
 | `AI_SYNC_TIMEOUT_SECONDS` | Nome legado: timeout de toda chamada OpenAI (não só do fallback síncrono), padrão `45` |
 | `ENABLE_AGENTOS` | Liga a integração AgentOS do framework `agno` (padrão `false`) |

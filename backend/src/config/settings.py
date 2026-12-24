@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_jwks_url: str = "https://www.googleapis.com/oauth2/v3/certs"
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4o"
-    openai_fallback_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-5.5"
+    openai_fallback_model: str = "gpt-6-luna"
     # Jev (TypeSafe System One): pre-triagem barata do EliminationGate. Sem chave = desligado.
     # Jev so pula a chamada GPT quando TODAS as probabilidades de risco ficam abaixo do teto;
     # nunca zera redacao sozinho (qualquer duvida cai no gate GPT).
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     laya_max_len: int = 8192  # padrao da lib e 1024 tokens; redacao inteira precisa de mais
     # Teto de risco (qualquer pergunta Noul acima disso manda a redacao pro gate GPT), vale p/ Laya e Jev.
     screening_max_risk: float = 0.15
-    openai_image_model: str = "gpt-image-1"
+    openai_image_model: str = "gpt-image-2.5-flare"
     openai_embedding_model: str = "text-embedding-3-small"
     openai_embedding_dimensions: int = 1536
     enable_pgvector: bool = False
