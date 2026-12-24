@@ -14,6 +14,8 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
   const [result, setResult] = useState<ReadingAnswerResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [tutor, setTutor] = useState<{ message: string; from_ai: boolean } | null>(null);
+  const [reviewSent, setReviewSent] = useState(false);
   const locked = busy || Boolean(result && !result.can_retry);
 
   async function run(action: () => Promise<void>) {
@@ -76,9 +78,42 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
             Pedir uma pista
           </Button>
         ) : null}
+        <Button
+          variant="ghost"
+          className="min-h-[44px]"
+          disabled={busy || !answer.trim()}
+          onClick={() => run(async () => setTutor(await readingApi.tutor(question.id, answer)))}
+        >
+          Conversar com o tutor (IA)
+        </Button>
       </div>
 
       {hint ? <p className="mt-3 rounded-control bg-muted p-3 text-sm">Pista: {hint}</p> : null}
+      {tutor ? (
+        <div role="status" className="mt-3 rounded-control bg-muted p-3 text-sm">
+          <p className="text-xs font-semibold">{tutor.from_ai ? "Resposta gerada por IA. Pode errar." : "Pista escrita pela equipe."}</p>
+          <p className="mt-1">{tutor.message}</p>
+        </div>
+      ) : null}
+      {tutor || result ? (
+        reviewSent ? (
+          <p className="mt-3 text-sm text-muted-foreground">Pedido de revisão enviado. Acompanhe em Suporte.</p>
+        ) : (
+          <Button
+            variant="ghost"
+            className="mt-2 min-h-[44px]"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await readingApi.requestReview(question.id, `Minha resposta: ${answer}`);
+                setReviewSent(true);
+              })
+            }
+          >
+            Pedir revisão de uma pessoa
+          </Button>
+        )
+      ) : null}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
           {error}

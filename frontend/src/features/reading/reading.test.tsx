@@ -24,6 +24,15 @@ describe("Leitura", () => {
     expect(screen.queryByText(/nota/i)).not.toBeInTheDocument();
   });
 
+  it("avisa que o tutor é IA", async () => {
+    vi.spyOn(readingApi, "tutor").mockResolvedValue({ message: "O que o prazo provoca?", from_ai: true });
+    const user = userEvent.setup();
+    render(<QuestionBlock index={0} question={{ id: 8, kind: "short", prompt: "Por quê?", options: [], has_hint: false, answered: false }} />);
+    await user.type(screen.getByRole("textbox"), "preço");
+    await user.click(screen.getByRole("button", { name: "Conversar com o tutor (IA)" }));
+    expect(await screen.findByText("Resposta gerada por IA. Pode errar.")).toBeInTheDocument();
+  });
+
   it("responde pelo teclado, oferece pista e nova tentativa", async () => {
     vi.spyOn(readingApi, "hint").mockResolvedValue({ hint: "olhe o prazo" });
     const answer = vi.spyOn(readingApi, "answer").mockResolvedValue({
