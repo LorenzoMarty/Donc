@@ -81,9 +81,14 @@ class ReadingAdminService:
             raise AppError("Habilidade inexistente.", code="reading_skill_not_found")
         challenge = self._challenge(challenge_id) if challenge_id else ReadingChallenge()
         if challenge_id:
+            current = ReadingChallengePayload.model_validate(challenge, from_attributes=True)
+            if current.model_dump() == payload.model_dump():
+                return challenge  # salvar sem mudar nada não derruba a revisão
             challenge.version += 1
-            # Conteúdo mudou: volta para rascunho até nova revisão.
-            challenge.status, challenge.reviewed_at, challenge.reviewed_by = "draft", None, None
+            # Conteúdo mudou: publicado volta para rascunho até nova revisão; arquivado continua arquivado.
+            if challenge.status == "published":
+                challenge.status = "draft"
+            challenge.reviewed_at, challenge.reviewed_by = None, None
         data = payload.model_dump(exclude={"questions"})
         for key, value in data.items():
             setattr(challenge, key, value)

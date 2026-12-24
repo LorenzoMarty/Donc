@@ -113,6 +113,6 @@ def review_request(
     user: User = Depends(reading_student),
     db: Session = Depends(get_db),
 ):
-    check_auth_rate_limit(request, bucket="support-ticket", identifier=user.email)
+    check_auth_rate_limit(request, bucket="reading-review", identifier=user.email)
     ReadingTutorService(db).request_review(user, question_id, payload.message)
     return success_response(MessageResponse(message="Pedido enviado."), "Pedido enviado.")

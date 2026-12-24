@@ -61,8 +61,19 @@ def test_publish_then_edit_bumps_version_and_returns_to_draft():
     text = _text(service, source="Texto próprio", license="Próprio")
     challenge = service.save_challenge(_payload(text.id, skill.id))
     assert service.set_status(challenge.id, "published", admin).reviewed_by == admin.id
-    edited = service.save_challenge(_payload(text.id, skill.id), challenge.id)
+    unchanged = service.save_challenge(_payload(text.id, skill.id), challenge.id)
+    assert (unchanged.status, unchanged.version) == ("published", 1)
+    edited = service.save_challenge(_payload(text.id, skill.id).model_copy(update={"title": "Novo"}), challenge.id)
     assert (edited.status, edited.version) == ("draft", 2)
+
+
+def test_editing_an_archived_challenge_keeps_it_archived():
+    _, service, admin, skill = _setup()
+    text = _text(service)
+    challenge = service.save_challenge(_payload(text.id, skill.id))
+    service.set_status(challenge.id, "archived", admin)
+    edited = service.save_challenge(_payload(text.id, skill.id).model_copy(update={"title": "Novo"}), challenge.id)
+    assert edited.status == "archived"
 
 
 def test_choice_question_needs_valid_answer_key():
