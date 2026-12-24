@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from sqlalchemy.orm import Session
 
 from src.agents.reading_tutor import ReadingTutorAgent
@@ -22,8 +25,18 @@ def _reference(question: ReadingQuestion) -> str:
     return next((o["text"] for o in question.options if o["key"] == question.correct_key), "")
 
 
-def _leaks(message: str, reference: str) -> bool:
-    return bool(reference.strip()) and reference.strip().casefold() in message.casefold()
+def _normalize(text: str) -> str:
+    plain = unicodedata.normalize("NFKD", text.casefold()).encode("ascii", "ignore").decode()
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", plain).split())
+
+
+def _leaks(message: str, question: ReadingQuestion) -> bool:
+    """Filtro literal (sem acento/pontuação) e citação da letra certa. Não pega paráfrase."""
+    said, reference = _normalize(message), _normalize(_reference(question))
+    if reference and f" {reference} " in f" {said} ":
+        return True
+    key = _normalize(question.correct_key)
+    return bool(key) and re.search(rf"\b(alternativa|opcao|letra) {key}\b", said) is not None
 
 
 class ReadingTutorService:
@@ -36,12 +49,12 @@ class ReadingTutorService:
         check_ai_rate_limit(user.id)
         check_ai_daily_quota(self.db, user_id=user.id, workflow=WORKFLOW)
         fallback = question.hint or _DEFAULT_HINT
-        reference = _reference(question)
+        chosen = next((o["text"] for o in question.options if o["key"] == answer.strip()), answer)
         reply = self.agent.guide(
             text=question.challenge.text.body,
             question=question.prompt,
-            reference=reference,
-            answer=sanitize_ai_text(answer, max_chars=800),
+            reference=_reference(question),
+            answer=sanitize_ai_text(chosen, max_chars=800),
             fallback=fallback,
             user_id=user.id,
         )
@@ -49,7 +62,7 @@ class ReadingTutorService:
             self.db, workflow=WORKFLOW, agent="ReadingTutorAgent", user_id=user.id, runner=self.agent.runner, commit=True
         )
         from_ai = not self.agent.runner.last_used_fallback
-        if from_ai and _leaks(reply.message, reference):
+        if from_ai and _leaks(reply.message, question):
             return ReadingTutorReply(message=fallback, from_ai=False)
         return ReadingTutorReply(message=reply.message, from_ai=from_ai)
 

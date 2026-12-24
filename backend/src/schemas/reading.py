@@ -85,7 +85,8 @@ class ReadingTutorRequest(BaseModel):
 
 
 class ReadingReviewRequest(BaseModel):
-    message: str = Field(min_length=5, max_length=1000)
+    # Cabe uma resposta inteira (2000) mais o prefixo.
+    message: str = Field(min_length=5, max_length=2100)
 
 
 class ReadingTutorReply(BaseModel):

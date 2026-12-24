@@ -7,12 +7,21 @@ import { adminReadingApi, type AdminReadingMetrics } from "@/services/reading-se
 export function ReadingMetricsPanel() {
   const [data, setData] = useState<AdminReadingMetrics | null>(null);
 
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     Promise.resolve(adminReadingApi.metrics())
       .then(setData)
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
 
+  if (failed) {
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        Não foi possível carregar os indicadores. Recarregue a página.
+      </p>
+    );
+  }
   if (!data?.retention) return null;
 
   const items: [string, string][] = [

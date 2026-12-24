@@ -115,12 +115,12 @@ class ReadingService:
         open_ = [c for c in challenges if any(q.id not in answered for q in c.questions)]
         last = attempts[-1].challenge_id if attempts else None
         in_progress = next((c for c in open_ if c.id == last), None)
-        diagnostic = [] if attempts else [c for c in challenges if c.is_diagnostic][:4]
+        diagnostic = [c for c in open_ if c.is_diagnostic][:4]
 
         evidence = self._evidence(attempts)
 
         def weakest(challenge: ReadingChallenge) -> tuple[int, int, int]:
-            practiced = min(evidence.get(q.skill_id, _Evidence()).practiced for q in challenge.questions)
+            practiced = min(evidence.get(q.skill_id, _Evidence()).practiced for q in challenge.questions if q.id not in answered)
             return (practiced, challenge.complexity, challenge.id)
 
         recommended = min(open_, key=weakest, default=None)
@@ -179,6 +179,8 @@ class ReadingService:
     def answer(self, user: User, question_id: int, answer: str, used_hint: bool) -> ReadingAnswerResult:
         question = self.question(question_id)
         answer = answer.strip()
+        if not answer:
+            raise AppError("Escreva uma resposta.", code="reading_empty_answer")
         option = None
         is_correct = None
         if question.kind == "choice":
@@ -186,6 +188,8 @@ class ReadingService:
             if option is None:
                 raise AppError("Alternativa inválida.", code="reading_invalid_option")
             is_correct = answer == question.correct_key
+        # Serializa envios do mesmo aluno: sem isso dois cliques simultâneos se veem como "primeira tentativa".
+        self.db.execute(select(User.id).where(User.id == user.id).with_for_update())
         previous = self.db.scalar(
             select(ReadingAttempt.id).where(ReadingAttempt.user_id == user.id, ReadingAttempt.question_id == question.id).limit(1)
         )
@@ -226,10 +230,12 @@ class ReadingService:
 
 
 def purge_old_answers(db: Session, *, now: datetime | None = None) -> int:
-    """Apaga o texto das respostas abertas vencidas; o resultado agregado continua."""
+    """Apaga o texto das respostas abertas (`is_correct` nulo) vencidas; alternativas marcadas ficam."""
     cutoff = (now or datetime.now(UTC)) - timedelta(days=settings.reading_answer_retention_days)
     count = db.execute(
-        update(ReadingAttempt).where(ReadingAttempt.created_at < cutoff, ReadingAttempt.answer_text != "").values(answer_text="")
+        update(ReadingAttempt)
+        .where(ReadingAttempt.created_at < cutoff, ReadingAttempt.is_correct.is_(None), ReadingAttempt.answer_text != "")
+        .values(answer_text="")
     ).rowcount
     db.commit()
     return count
