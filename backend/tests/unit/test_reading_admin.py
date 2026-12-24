@@ -10,7 +10,7 @@ from src.database.session import Base
 from src.middlewares.errors import AppError
 from src.models import ReadingSkill, User, UserRole
 from src.routes.admin_reading import router
-from src.schemas.reading_admin import ReadingChallengePayload, ReadingQuestionPayload, ReadingTextPayload
+from src.schemas.reading_admin import ReadingChallengePayload, ReadingQuestionPayload, ReadingSkillPayload, ReadingTextPayload
 from src.services.reading_admin_service import ReadingAdminService
 
 pytestmark = pytest.mark.unit
@@ -82,3 +82,20 @@ def test_skills_are_seeded_on_empty_database():
     service = ReadingAdminService(sessionmaker(bind=engine)())
     assert [skill.slug for skill in service.skills()] == ["localizar", "entender", "examinar", "relacionar", "aplicar"]
     assert len(service.skills()) == 5
+
+
+@pytest.mark.parametrize("change", [{"body": "Outro corpo de texto."}, {"author": "Outra pessoa"}])
+def test_any_text_change_sends_published_challenges_back_to_draft(change):
+    _, service, admin, skill = _setup()
+    text = _text(service, source="Texto próprio", license="Próprio")
+    challenge = service.save_challenge(_payload(text.id, skill.id))
+    service.set_status(challenge.id, "published", admin)
+    data = {"title": text.title, "body": text.body, "genre": text.genre, "universe": text.universe, "source": text.source, "license": text.license}
+    service.save_text(ReadingTextPayload(**{**data, **change}), text.id)
+    assert (challenge.status, challenge.version, challenge.reviewed_at) == ("draft", 2, None)
+
+
+def test_skills_are_editable_data():
+    _, service, _, skill = _setup()
+    service.update_skill(skill.id, ReadingSkillPayload(name="Achar dados", description="x"))
+    assert service.skills()[0].name == "Achar dados"

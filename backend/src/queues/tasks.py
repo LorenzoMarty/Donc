@@ -60,3 +60,17 @@ def send_streak_reminders() -> int:
 
 if celery_app is not None:
     send_streak_reminders_task = celery_app.task(name="src.queues.tasks.send_streak_reminders")(send_streak_reminders)
+
+
+def purge_reading_answers() -> int:
+    from src.services.reading_service import purge_old_answers
+
+    db = SessionLocal()
+    try:
+        return purge_old_answers(db)
+    finally:
+        db.close()
+
+
+if celery_app is not None:
+    purge_reading_answers_task = celery_app.task(name="src.queues.tasks.purge_reading_answers")(purge_reading_answers)

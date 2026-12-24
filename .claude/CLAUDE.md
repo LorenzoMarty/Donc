@@ -198,7 +198,7 @@ Fonte cognitiva principal: `useGameStore.adaptive` (EWMA por **7 hubs**; registr
 Detalhe completo (engines, payloads, contrato de missão, como criar missão nova): registro `2026-06-11-enxugamento-claude-md` + `Arquitetura.md` no Obsidian.
 
 ### Leitura (piloto)
-Área separada da Redação, mesma conta e assinatura. Aluno: `/leitura` e `/leitura/desafios/[id]` (API `/reading/*`); curadoria: aba "Leitura" do admin (`/admin/reading/*`). Habilidades são dados (`reading_skills`); evidência = 1ª tentativa por pergunta, sem nota geral. Publicar exige fonte e licença; editar volta para rascunho. O gabarito nunca sai antes da resposta.
+Área separada da Redação, mesma conta e assinatura. Aluno: `/leitura` e `/leitura/desafios/[id]` (API `/reading/*`); curadoria: aba "Leitura" do admin (`/admin/reading/*`). Habilidades são dados (`reading_skills`); evidência = 1ª tentativa por pergunta, sem nota geral. Publicar exige fonte e licença; editar volta para rascunho. O gabarito nunca sai antes da resposta. A missão **não** reusa os motores de jogo: eles guardam progresso no navegador e recebem o gabarito no cliente.
 
 ### Variáveis de Ambiente
 | Variável | Finalidade |

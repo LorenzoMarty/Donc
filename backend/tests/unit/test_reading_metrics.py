@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from src.models import AIInteractionLog
 from src.services import analytics
 from src.services.reading_metrics_service import ReadingMetricsService
 from tests.unit.test_reading_student import _world
@@ -29,3 +30,10 @@ def test_activation_completion_transfer_and_retention():
     assert (result.activated_users, result.users_who_completed, result.transfer_users) == (1, 1, 1)
     assert (result.retention[0].eligible, result.retention[0].returned) == (1, 0)
     assert result.retention[1].eligible == 0
+
+
+def test_tutor_only_cost_is_not_reported_as_zero():
+    db, _, user, _ = _world()
+    db.add(AIInteractionLog(user_id=user.id, workflow="reading_tutor", agent="x", status="success", cost_micro_usd=500))
+    db.commit()
+    assert ReadingMetricsService(db).metrics().ai_cost_micro_usd_per_active_user == 500

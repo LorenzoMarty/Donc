@@ -32,7 +32,9 @@ class ReadingMetricsService:
                 ReadingAttempt.created_at,
             ).order_by(ReadingAttempt.id)
         ).all()
-        sizes = dict(self.db.execute(select(ReadingQuestion.challenge_id, func.count()).group_by(ReadingQuestion.challenge_id)).all())
+        current: dict[int, set[int]] = {}
+        for challenge_id, question_id in self.db.execute(select(ReadingQuestion.challenge_id, ReadingQuestion.id)):
+            current.setdefault(challenge_id, set()).add(question_id)
 
         times: dict[int, list[datetime]] = {}
         answered: dict[tuple[int, int], set[int]] = {}
@@ -46,17 +48,18 @@ class ReadingMetricsService:
                 if is_correct:
                     genres_right.setdefault(user_id, set()).add(genre)
 
-        completed = {user for (user, challenge), done in answered.items() if len(done) >= sizes.get(challenge, 10**6)}
+        # Concluiu = respondeu todas as perguntas que o desafio tem hoje (editar perguntas recria os ids).
+        completed = {user for (user, challenge), done in answered.items() if challenge in current and current[challenge] <= done}
         month_ago = now - timedelta(days=30)
         active = [user for user, stamps in times.items() if stamps[-1] >= month_ago]
-        cost = (
-            self.db.scalar(
-                select(func.sum(AIInteractionLog.cost_micro_usd)).where(
-                    AIInteractionLog.workflow == "reading_tutor", AIInteractionLog.created_at >= month_ago
-                )
+        tutor = self.db.execute(
+            select(AIInteractionLog.user_id, AIInteractionLog.cost_micro_usd).where(
+                AIInteractionLog.workflow == "reading_tutor", AIInteractionLog.created_at >= month_ago
             )
-            or 0
-        )
+        ).all()
+        cost = sum(value or 0 for _, value in tutor)
+        # Quem só conversou com o tutor também gastou: entra no divisor.
+        spenders = set(active) | {user for user, _ in tutor if user is not None}
         return ReadingMetrics(
             confirmed_users=confirmed,
             activated_users=len(times),
@@ -64,7 +67,7 @@ class ReadingMetricsService:
             active_users_30d=len(active),
             transfer_users=sum(1 for genres in genres_right.values() if len(genres) >= 2),
             retention=[self._retention(times, days, now) for days in (7, 14, 30)],
-            ai_cost_micro_usd_per_active_user=int(cost) // len(active) if active else 0,
+            ai_cost_micro_usd_per_active_user=int(cost) // len(spenders) if spenders else 0,
         )
 
     @staticmethod
