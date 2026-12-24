@@ -22,6 +22,7 @@ from src.config.security import get_password_hash, verify_password
 from src.config.settings import settings
 from src.middlewares.errors import AppError
 from src.models import (
+    ReadingAttempt,
     AIInteractionLog,
     AIJob,
     Essay,
@@ -54,6 +55,7 @@ _EXCLUDED_COLUMNS = {"hashed_password", "token_hash", "mp_preapproval_id", "idem
 
 # Tabelas com `user_id` apagadas na exclusão (Essay vai à parte, via ORM, para levar versões/correções).
 _USER_OWNED = (
+    ReadingAttempt,
     LessonProgress,
     ExerciseAnswer,
     Goal,
@@ -133,6 +135,7 @@ class AccountDataService:
             "recommendations": rows(RecommendationLog),
             "events": rows(UserEvent),
             "support_tickets": rows(SupportTicket),
+            "reading_attempts": rows(ReadingAttempt),
             "subscription": rows(Subscription),
         }
 

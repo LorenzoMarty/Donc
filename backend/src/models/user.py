@@ -36,6 +36,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # Soft-delete (auditoria arquitetural 2026-08-21): exclusão de conta preserva histórico
     # pedagógico (não é mais `db.delete()` + CASCADE) — linha continua existindo, só marcada.
+    # Piloto de Leitura é só para adultos: marca quando o aluno declarou ter 18 anos ou mais.
+    reading_adult_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # `None` = conta ativa. Toda leitura de autenticação/listagem admin filtra por isso.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Aceite dos Termos de Uso/Privacidade (LGPD): quando e qual versão do texto. None = nunca aceitou.
