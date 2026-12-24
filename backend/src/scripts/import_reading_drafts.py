@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from src.content.reading_drafts import DRAFTS
 from src.database.session import SessionLocal
-from src.models import ReadingChallenge
+from src.models import ReadingChallenge, ReadingText
 from src.schemas.reading_admin import ReadingChallengePayload, ReadingQuestionPayload, ReadingTextPayload
 from src.services.reading_admin_service import ReadingAdminService
 
@@ -35,6 +35,8 @@ def import_drafts(db: Session) -> int:
     service = ReadingAdminService(db)
     skills = {skill.slug: skill.id for skill in service.skills()}
     existing = set(db.scalars(select(ReadingChallenge.title)))
+    # Segunda chave: o corpo do texto (o revisor pode renomear o desafio) e textos de um import interrompido.
+    texts = {text.body: text for text in db.scalars(select(ReadingText))}
     created = position = 0
     for universe, items in DRAFTS.items():
         for index, (title, genre, body, application, questions) in enumerate(items):
@@ -44,9 +46,10 @@ def import_drafts(db: Session) -> int:
                 position += 1
                 payloads.append(question)
             payloads[-1].application = application
-            if title in existing:
+            text = texts.get(body)
+            if title in existing or (text is not None and text.challenges):
                 continue
-            text = service.save_text(
+            text = text or service.save_text(
                 ReadingTextPayload(
                     title=title,
                     body=body,
@@ -54,7 +57,7 @@ def import_drafts(db: Session) -> int:
                     universe=universe,
                     source="Texto original Donc (fictício)",
                     author="Rascunho gerado com IA, pendente de revisão",
-                    license="Uso próprio da Donc",
+                    license="",  # vazio de propósito: publicar exige que quem revisou preencha
                 )
             )
             service.save_challenge(
