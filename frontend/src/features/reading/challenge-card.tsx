@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import type { ReadingChallengeSummary } from "@/services/reading-service";
 
 export function ChallengeCard({ challenge }: { challenge: ReadingChallengeSummary }) {
-  const done = challenge.answered_count >= challenge.question_count;
+  const done = challenge.question_count > 0 && challenge.answered_count >= challenge.question_count;
   return (
     <Link
       href={`/leitura/desafios/${challenge.id}`}
