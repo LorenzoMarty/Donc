@@ -26,6 +26,7 @@ from src.schemas.reading import (
     ReadingStudentQuestion,
     ReadingTrail,
 )
+from src.services import analytics
 from src.services.reading_admin_service import ensure_skills
 
 
@@ -202,6 +203,17 @@ class ReadingService:
             )
         )
         self.db.commit()
+        # Só ids e enums: nada de texto do aluno.
+        analytics.capture(
+            "reading_answered",
+            user.id,
+            challenge_id=question.challenge_id,
+            question_id=question.id,
+            skill_id=question.skill_id,
+            correct=is_correct,
+            used_hint=used_hint,
+            first_try=previous is None,
+        )
         reveal = is_correct is not False or previous is not None
         return ReadingAnswerResult(
             is_correct=is_correct,
