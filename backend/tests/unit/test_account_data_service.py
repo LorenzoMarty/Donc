@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy import create_engine, select
@@ -19,6 +20,7 @@ from src.models import (
     EssayTheme,
     Goal,
     PlanCycle,
+    ReadingAttempt,
     RefreshToken,
     Subscription,
     SubscriptionStatus,
@@ -131,3 +133,19 @@ def test_delete_is_aborted_and_nothing_is_erased_when_mercado_pago_cancel_fails(
     assert len(db.scalars(select(Essay).where(Essay.user_id == user.id)).all()) == 1  # conteúdo intacto
     subscription = db.scalar(select(Subscription).where(Subscription.user_id == user.id))
     assert subscription.status == SubscriptionStatus.ACTIVE  # e a assinatura segue como estava
+
+
+def test_reading_attempts_are_exported_and_erased():
+    db, user, other = _setup()
+    for owner, text in ((user, "resposta da Maria"), (other, "resposta do outro")):
+        db.add(
+            ReadingAttempt(
+                user_id=owner.id, question_id=1, challenge_id=1, challenge_version=1, skill_id=1, genre="aviso", answer_text=text
+            )
+        )
+    db.commit()
+    service = AccountDataService(db, mp_client=MagicMock())
+
+    assert [a["answer_text"] for a in service.export(user)["reading_attempts"]] == ["resposta da Maria"]
+    service.delete_account(user, password="senha1234")
+    assert list(db.scalars(select(ReadingAttempt.answer_text))) == ["resposta do outro"]
