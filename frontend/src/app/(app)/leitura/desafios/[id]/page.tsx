@@ -13,25 +13,20 @@ import { readingApi, type ReadingChallenge } from "@/services/reading-service";
 
 export default function ReadingChallengePage() {
   const id = Number(useParams<{ id: string }>()?.id);
+  if (!Number.isInteger(id)) return <ErrorState title="Missão indisponível" description="Missão não encontrada." />;
+  // A `key` zera o estado ao trocar de missão: a anterior nunca fica na tela.
+  return <Mission key={id} id={id} />;
+}
+
+function Mission({ id }: { id: number }) {
   const [challenge, setChallenge] = useState<ReadingChallenge | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // Trocar de missão não pode mostrar a anterior, nem uma resposta atrasada sobrescrever a atual.
-    let cancelled = false;
-    setChallenge(null);
-    setError("");
-    if (!Number.isInteger(id)) {
-      setError("Missão não encontrada.");
-      return;
-    }
     readingApi
       .challenge(id)
-      .then((data) => !cancelled && setChallenge(data))
-      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Não foi possível abrir a missão."));
-    return () => {
-      cancelled = true;
-    };
+      .then(setChallenge)
+      .catch((err) => setError(err instanceof Error ? err.message : "Não foi possível abrir a missão."));
   }, [id]);
 
   if (error) return <ErrorState title="Missão indisponível" description={error} />;
