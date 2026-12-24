@@ -65,7 +65,8 @@ export default function PrivacyPage() {
         <p>
           Na área de Leitura (piloto para maiores de 18 anos), o texto das respostas abertas é apagado em até 12 meses. Continuam ligados à
           sua conta, enquanto ela existir: a alternativa marcada, o resultado, a habilidade, a pergunta e o desafio, o gênero do texto, o uso
-          de pista e a data. Se você conversar com o tutor, a sua tentativa é enviada à OpenAI; não guardamos essa conversa no nosso banco.
+          de pista e a data. Se você conversar com o tutor, a sua tentativa é enviada à OpenAI; não guardamos essa conversa no nosso banco. Se você pedir revisão humana, a resposta vai no chamado de
+          suporte, que fica guardado enquanto a conta existir.
         </p>
       </section>
     </LegalPage>
