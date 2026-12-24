@@ -44,3 +44,15 @@ def test_zero_tokens_costs_zero() -> None:
 
 def test_negative_tokens_clamped_to_zero() -> None:
     assert cost_micro_usd("gpt-4o", -50, -50) == 0
+
+
+@pytest.mark.parametrize(
+    ("model", "expected"),
+    [("gpt-5.5", 35_000_000), ("gpt-6-luna", 600_000)],
+)
+def test_current_default_models_match_official_prices(model: str, expected: int) -> None:
+    assert cost_micro_usd(model, 1_000_000, 1_000_000) == expected
+
+
+def test_versioned_mini_is_not_priced_as_full_model() -> None:
+    assert cost_micro_usd("gpt-4o-mini-2024-07-18", 1_000_000, 0) == 150_000
