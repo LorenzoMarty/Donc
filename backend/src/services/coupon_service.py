@@ -32,6 +32,8 @@ class CouponService:
         active: bool = True,
     ) -> Coupon:
         normalized = code.strip().upper()
+        if normalized.startswith("AMIGO-"):
+            raise AppError("O prefixo AMIGO- é reservado para indicações.", status_code=400, code="coupon_code_reserved")
         if self.repository.get_by_code(normalized):
             raise AppError("Já existe um cupom com este código.", status_code=409, code="coupon_code_in_use")
         coupon = Coupon(

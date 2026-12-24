@@ -71,7 +71,7 @@ class ReferralItemRead(BaseModel):
     id: int
     referrer_email: str
     referred_email: str
-    status: Literal["pending", "rewarded"]
+    status: Literal["pending", "rewarded", "revoked"]
     created_at: datetime
     reward_applied: bool
 
