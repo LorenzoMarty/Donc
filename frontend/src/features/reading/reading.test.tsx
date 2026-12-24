@@ -33,6 +33,12 @@ describe("Leitura", () => {
     expect(await screen.findByText("Resposta gerada por IA. Pode errar.")).toBeInTheDocument();
   });
 
+  it("avisa quando a pergunta já foi respondida", () => {
+    render(<QuestionBlock index={0} question={{ id: 9, kind: "short", prompt: "Por quê?", options: [], has_hint: false, answered: true }} />);
+    expect(screen.getByText(/Você já respondeu/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Praticar de novo" })).toBeInTheDocument();
+  });
+
   it("responde pelo teclado, oferece pista e nova tentativa", async () => {
     vi.spyOn(readingApi, "hint").mockResolvedValue({ hint: "olhe o prazo" });
     const answer = vi.spyOn(readingApi, "answer").mockResolvedValue({
@@ -56,6 +62,7 @@ describe("Leitura", () => {
     await user.keyboard("{Enter}");
     await user.click(screen.getByRole("button", { name: "Responder" }));
     expect(answer).toHaveBeenCalledWith(7, "a", true);
-    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeEnabled();
+    // A mesma alternativa errada não pode ser reenviada só para destravar a explicação.
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeDisabled();
   });
 });

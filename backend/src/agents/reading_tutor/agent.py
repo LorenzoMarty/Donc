@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from html import escape
+
 from pydantic import BaseModel, Field
 
 from src.agents.base import AgnoAgentRunner
@@ -25,14 +27,15 @@ TUTOR_INSTRUCTIONS = """
 
 class ReadingTutorAgent:
     def __init__(self, runner: AgnoAgentRunner | None = None) -> None:
-        self.runner = runner or AgnoAgentRunner()
+        # Sem histórico: a resposta do aluno tem prazo de retenção e não pode sobrar em outra tabela.
+        self.runner = runner or AgnoAgentRunner(persist_history=False)
 
     def guide(self, *, text: str, question: str, reference: str, answer: str, fallback: str, user_id: int) -> TutorReply:
         prompt = f"""
 <texto_base>{text}</texto_base>
 <pergunta>{question}</pergunta>
 <gabarito_nao_revelar>{reference}</gabarito_nao_revelar>
-<tentativa_do_aluno>{answer}</tentativa_do_aluno>
+<tentativa_do_aluno>{escape(answer, quote=False)}</tentativa_do_aluno>
 """
         return self.runner.run_structured(
             agent_name="ReadingTutorAgent",

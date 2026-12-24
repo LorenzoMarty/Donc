@@ -14,8 +14,11 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
   const [result, setResult] = useState<ReadingAnswerResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [tutor, setTutor] = useState<{ message: string; from_ai: boolean } | null>(null);
-  const [reviewSent, setReviewSent] = useState(false);
+  const [tutorReply, setTutorReply] = useState<{ message: string; from_ai: boolean; answer: string } | null>(null);
+  const [reviewedAnswer, setReviewedAnswer] = useState("");
+  const [lastSent, setLastSent] = useState("");
+  const tutor = tutorReply?.answer === answer ? tutorReply : null;
+  const reviewSent = Boolean(reviewedAnswer) && reviewedAnswer === answer;
   const locked = busy || Boolean(result && !result.can_retry);
 
   async function run(action: () => Promise<void>) {
@@ -35,6 +38,9 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
       <p className="text-safe font-semibold">
         {index + 1}. {question.prompt}
       </p>
+      {question.answered && !result ? (
+        <p className="mt-1 text-xs text-muted-foreground">Você já respondeu esta pergunta. Responder de novo é só treino: não muda sua evolução.</p>
+      ) : null}
 
       {question.kind === "choice" ? (
         <div className="mt-3 grid gap-2">
@@ -63,10 +69,15 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
           className="min-h-[44px]"
-          disabled={locked || !answer.trim()}
-          onClick={() => run(async () => setResult(await readingApi.answer(question.id, answer, Boolean(hint))))}
+          disabled={locked || !answer.trim() || Boolean(result?.can_retry && answer === lastSent)}
+          onClick={() =>
+            run(async () => {
+              setResult(await readingApi.answer(question.id, answer, Boolean(hint)));
+              setLastSent(answer);
+            })
+          }
         >
-          {result?.can_retry ? "Tentar de novo" : "Responder"}
+          {result?.can_retry ? "Tentar de novo" : question.answered && !result ? "Praticar de novo" : "Responder"}
         </Button>
         {question.has_hint && !hint ? (
           <Button
@@ -82,7 +93,7 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
           variant="ghost"
           className="min-h-[44px]"
           disabled={busy || !answer.trim()}
-          onClick={() => run(async () => setTutor(await readingApi.tutor(question.id, answer)))}
+          onClick={() => run(async () => setTutorReply({ ...(await readingApi.tutor(question.id, answer)), answer }))}
         >
           Conversar com o tutor (IA)
         </Button>
@@ -105,8 +116,9 @@ export function QuestionBlock({ question, index }: { question: ReadingQuestion; 
             disabled={busy}
             onClick={() =>
               run(async () => {
-                await readingApi.requestReview(question.id, `Minha resposta: ${answer}`);
-                setReviewSent(true);
+                const chosen = question.options.find((option) => option.key === answer)?.text ?? answer;
+                await readingApi.requestReview(question.id, `Minha resposta: ${chosen}`);
+                setReviewedAnswer(answer);
               })
             }
           >

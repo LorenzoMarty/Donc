@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, selectinload
 
 from src.middlewares.errors import AppError
 from src.models import ReadingChallenge, ReadingQuestion, ReadingSkill, ReadingText, User
@@ -28,7 +29,11 @@ def ensure_skills(db: Session) -> list[ReadingSkill]:
         return rows
     rows = [ReadingSkill(slug=slug, name=name, description=text, order=index) for index, (slug, name, text) in enumerate(DEFAULT_SKILLS, 1)]
     db.add_all(rows)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # outra requisição semeou no mesmo instante
+        db.rollback()
+        return list(db.scalars(select(ReadingSkill).order_by(ReadingSkill.order)))
     return rows
 
 
@@ -51,12 +56,14 @@ class ReadingAdminService:
     def save_text(self, payload: ReadingTextPayload, text_id: int | None = None) -> ReadingText:
         text = self._text(text_id) if text_id else ReadingText()
         data = payload.model_dump()
-        if text_id and any(c.status == "published" for c in text.challenges):
-            if not (data["source"].strip() and data["license"].strip()):
+        if text_id and any(getattr(text, key) != value for key, value in data.items()):
+            if any(c.status == "published" for c in text.challenges) and not (data["source"].strip() and data["license"].strip()):
                 raise AppError("Texto em uso por desafio publicado precisa de fonte e licença.", code="reading_license_required")
-            if data["body"] != text.body:
-                for challenge in text.challenges:
-                    challenge.version += 1
+            # Qualquer mudança no texto invalida a revisão dos desafios que o usam.
+            for challenge in text.challenges:
+                challenge.version += 1
+                if challenge.status == "published":
+                    challenge.status, challenge.reviewed_at, challenge.reviewed_by = "draft", None, None
         for key, value in data.items():
             setattr(text, key, value)
         self.db.add(text)
@@ -64,7 +71,8 @@ class ReadingAdminService:
         return text
 
     def challenges(self) -> list[ReadingChallenge]:
-        return list(self.db.scalars(select(ReadingChallenge).order_by(ReadingChallenge.id.desc())))
+        query = select(ReadingChallenge).options(selectinload(ReadingChallenge.questions)).order_by(ReadingChallenge.id.desc())
+        return list(self.db.scalars(query))
 
     def save_challenge(self, payload: ReadingChallengePayload, challenge_id: int | None = None) -> ReadingChallenge:
         self._text(payload.text_id)

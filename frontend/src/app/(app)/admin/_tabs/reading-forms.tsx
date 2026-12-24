@@ -102,7 +102,9 @@ function emptyQuestion(skillId: number): AdminReadingQuestion {
 }
 
 function withOptionSlots(question: AdminReadingQuestion): AdminReadingQuestion {
-  const options = OPTION_KEYS.map((key) => question.options.find((o) => o.key === key) ?? { key, text: "", feedback: "" });
+  // Mantém toda opção existente (a API aceita chaves além de a–d) e completa as vagas a–d.
+  const missing = OPTION_KEYS.filter((key) => !question.options.some((o) => o.key === key)).map((key) => ({ key, text: "", feedback: "" }));
+  const options = [...question.options, ...missing].sort((a, b) => a.key.localeCompare(b.key));
   return { ...question, options };
 }
 
@@ -238,7 +240,7 @@ export function ChallengeModal({
                 ))}
                 <Field label="Gabarito">
                   <Select value={question.correct_key} onChange={(e) => updateQuestion(index, { correct_key: e.target.value })}>
-                    {OPTION_KEYS.map((key) => (
+                    {question.options.map(({ key }) => (
                       <option key={key} value={key}>
                         {key.toUpperCase()}
                       </option>

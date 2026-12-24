@@ -97,9 +97,29 @@ def test_gate_requires_flag_and_adult_confirmation(monkeypatch):
     assert minor.value.code == "reading_adult_required"
 
 
-def test_retention_blanks_old_answers():
+def test_retention_blanks_only_open_answers():
     db, service, user, challenges = _world()
     service.answer(user, challenges[0].questions[0].id, "a", False)
     later = datetime.now(UTC) + timedelta(days=settings.reading_answer_retention_days + 1)
+    db.add(
+        ReadingAttempt(user_id=user.id, question_id=999, challenge_id=1, challenge_version=1, skill_id=1, genre="aviso", answer_text="texto livre")
+    )
+    db.commit()
     assert purge_old_answers(db, now=later) == 1
-    assert db.scalar(select(ReadingAttempt.answer_text)) == ""
+    assert list(db.scalars(select(ReadingAttempt.answer_text).order_by(ReadingAttempt.id))) == ["a", ""]
+
+
+def test_blank_answer_is_rejected_and_not_recorded():
+    db, service, user, challenges = _world()
+    with pytest.raises(AppError):
+        service.answer(user, challenges[0].questions[0].id, "   ", False)
+    assert db.scalar(select(ReadingAttempt.id)) is None
+
+
+def test_unfinished_diagnostic_stays_on_home():
+    db, service, user, challenges = _world()
+    challenges[1].is_diagnostic = True
+    db.commit()
+    service.answer(user, challenges[0].questions[0].id, "a", False)
+    assert [c.id for c in service.home(user).diagnostic] == [challenges[1].id]
+    assert purge_old_answers(db) == 0

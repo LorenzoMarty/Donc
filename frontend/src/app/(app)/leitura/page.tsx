@@ -11,13 +11,16 @@ import { ChallengeCard } from "@/features/reading/challenge-card";
 import { ProgressList } from "@/features/reading/progress-list";
 import { readingApi, type ReadingHome, type ReadingSkillProgress, type ReadingStatus, type ReadingTrail } from "@/services/reading-service";
 
+const SKIP_KEY = "donc.reading.skip-diagnostic";
+
 type Data = { home: ReadingHome; trails: ReadingTrail[]; progress: ReadingSkillProgress[] };
 
 export default function ReadingPage() {
   const [status, setStatus] = useState<ReadingStatus | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
-  const [skipped, setSkipped] = useState(false);
+  // Só lido depois que os dados chegam (nunca no HTML do servidor), então não há divergência de hidratação.
+  const [skipped, setSkipped] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(SKIP_KEY) === "1");
 
   const fail = useCallback((err: unknown) => setError(err instanceof Error ? err.message : "Não foi possível carregar a Leitura."), []);
 
@@ -75,7 +78,10 @@ export default function ReadingPage() {
               <ChallengeCard key={challenge.id} challenge={challenge} />
             ))}
           </div>
-          <Button variant="ghost" className="mt-2 min-h-[44px]" onClick={() => setSkipped(true)}>
+          <Button variant="ghost" className="mt-2 min-h-[44px]" onClick={() => {
+              window.localStorage.setItem(SKIP_KEY, "1");
+              setSkipped(true);
+            }}>
             Pular por agora
           </Button>
         </Surface>

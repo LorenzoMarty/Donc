@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     # Área de Leitura (piloto, só adultos). Desligada até haver conteúdo revisado.
     reading_enabled: bool = False
     # Depois desse prazo o texto das respostas abertas é apagado (fica só o resultado).
-    reading_answer_retention_days: int = Field(default=365, ge=30)
+    reading_answer_retention_days: int = Field(default=365, ge=30, le=365)
     seed_demo_data: bool = False
     seed_admin_password: str = "12345678"  # default só para dev local; sobrescreva via env em qualquer ambiente compartilhado
     frontend_origin: str = "http://localhost:3000"
