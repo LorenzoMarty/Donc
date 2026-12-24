@@ -114,3 +114,5 @@ def test_repeated_review_request_keeps_one_ticket():
     for _ in range(2):
         service.request_review(user, challenges[0].questions[0].id, "discordo do gabarito")
     assert len(list(db.scalars(select(SupportTicket.id)))) == 1
+    service.request_review(user, challenges[0].questions[0].id, "agora é outra resposta")
+    assert len(list(db.scalars(select(SupportTicket.id)))) == 2
