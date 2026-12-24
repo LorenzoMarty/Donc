@@ -17,10 +17,21 @@ export default function ReadingChallengePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // Trocar de missão não pode mostrar a anterior, nem uma resposta atrasada sobrescrever a atual.
+    let cancelled = false;
+    setChallenge(null);
+    setError("");
+    if (!Number.isInteger(id)) {
+      setError("Missão não encontrada.");
+      return;
+    }
     readingApi
       .challenge(id)
-      .then(setChallenge)
-      .catch((err) => setError(err instanceof Error ? err.message : "Não foi possível abrir a missão."));
+      .then((data) => !cancelled && setChallenge(data))
+      .catch((err) => !cancelled && setError(err instanceof Error ? err.message : "Não foi possível abrir a missão."));
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (error) return <ErrorState title="Missão indisponível" description={error} />;
