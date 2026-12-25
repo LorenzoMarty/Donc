@@ -94,3 +94,19 @@ class ReadingSkillPayload(BaseModel):
 
 class ReadingStatusPayload(BaseModel):
     status: Literal["draft", "published", "archived"]
+
+
+class ReadingRetention(BaseModel):
+    days: int
+    eligible: int
+    returned: int
+
+
+class ReadingMetrics(BaseModel):
+    confirmed_users: int
+    activated_users: int
+    users_who_completed: int
+    active_users_30d: int
+    transfer_users: int
+    retention: list[ReadingRetention]
+    ai_cost_micro_usd_per_active_user: int
