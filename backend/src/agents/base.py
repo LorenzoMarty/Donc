@@ -31,7 +31,9 @@ def _is_transient(exc: Exception) -> bool:
 
 
 class AgnoAgentRunner:
-    def __init__(self) -> None:
+    def __init__(self, *, persist_history: bool = True) -> None:
+        # False: o agno não guarda o prompt (nem memória) no banco.
+        self.persist_history = persist_history
         self.last_token_count: int = 0
         self.last_input_tokens: int = 0
         self.last_output_tokens: int = 0
@@ -83,7 +85,7 @@ class AgnoAgentRunner:
                 logger.warning("Import do agno falhou — agente %s usando fallback heuristico: %s", agent_name, exc)
                 return self._finish_run(fallback, start=start, span=span, used_fallback=True, error=f"agno_import_failed: {exc}")
 
-            db = self._build_agno_db()
+            db = self._build_agno_db() if self.persist_history else None
             models_to_try = [settings.openai_model]
             if settings.openai_fallback_model and settings.openai_fallback_model != settings.openai_model:
                 models_to_try.append(settings.openai_fallback_model)

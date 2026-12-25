@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from src.config.settings import settings
@@ -8,18 +8,23 @@ from src.database.session import get_db
 from src.dependencies import get_current_user, require_active_subscription
 from src.middlewares.errors import AppError
 from src.models import User, UserRole
-from src.schemas.common import ApiResponse, success_response
+from src.schemas.common import ApiResponse, MessageResponse, success_response
 from src.schemas.reading import (
     ReadingAnswerRequest,
     ReadingAnswerResult,
     ReadingHint,
     ReadingHome,
+    ReadingReviewRequest,
     ReadingSkillProgress,
     ReadingStatus,
     ReadingStudentChallenge,
     ReadingTrail,
+    ReadingTutorReply,
+    ReadingTutorRequest,
 )
 from src.services.reading_service import ReadingService
+from src.services.reading_tutor_service import ReadingTutorService
+from src.utils.auth_rate_limit import check_auth_rate_limit
 
 
 def _require_enabled() -> None:
@@ -88,3 +93,26 @@ def answer(
     db: Session = Depends(get_db),
 ):
     return success_response(ReadingService(db).answer(user, question_id, payload.answer, payload.used_hint))
+
+
+@router.post("/questions/{question_id}/tutor", response_model=ApiResponse[ReadingTutorReply])
+def tutor(
+    question_id: int,
+    payload: ReadingTutorRequest,
+    user: User = Depends(reading_student),
+    db: Session = Depends(get_db),
+):
+    return success_response(ReadingTutorService(db).guide(user, question_id, payload.answer))
+
+
+@router.post("/questions/{question_id}/review-request", response_model=ApiResponse[MessageResponse], status_code=201)
+def review_request(
+    question_id: int,
+    payload: ReadingReviewRequest,
+    request: Request,
+    user: User = Depends(reading_student),
+    db: Session = Depends(get_db),
+):
+    check_auth_rate_limit(request, bucket="reading-review", identifier=user.email)
+    ReadingTutorService(db).request_review(user, question_id, payload.message)
+    return success_response(MessageResponse(message="Pedido enviado."), "Pedido enviado.")

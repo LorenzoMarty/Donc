@@ -64,6 +64,16 @@ export const readingApi = {
   progress: () => apiFetch<ReadingSkillProgress[]>("/reading/progress"),
   challenge: (id: number) => apiFetch<ReadingChallenge>(`/reading/challenges/${id}`),
   hint: (questionId: number) => apiFetch<{ hint: string }>(`/reading/questions/${questionId}/hint`, { method: "POST" }),
+  tutor: (questionId: number, answer: string) =>
+    apiFetch<{ message: string; from_ai: boolean }>(`/reading/questions/${questionId}/tutor`, {
+      method: "POST",
+      body: JSON.stringify({ answer }),
+    }),
+  requestReview: (questionId: number, message: string) =>
+    apiFetch<{ message: string }>(`/reading/questions/${questionId}/review-request`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
   answer: (questionId: number, answer: string, usedHint: boolean) =>
     apiFetch<ReadingAnswerResult>(`/reading/questions/${questionId}/answer`, {
       method: "POST",

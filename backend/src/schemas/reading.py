@@ -80,6 +80,20 @@ class ReadingHint(BaseModel):
     hint: str
 
 
+class ReadingTutorRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+
+
+class ReadingReviewRequest(BaseModel):
+    # Cabe uma resposta inteira (2000) mais o prefixo.
+    message: str = Field(min_length=5, max_length=2100)
+
+
+class ReadingTutorReply(BaseModel):
+    message: str
+    from_ai: bool
+
+
 class ReadingSkillProgress(BaseModel):
     skill: ReadingSkillRef
     practiced: int
