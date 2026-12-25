@@ -1,0 +1,8 @@
+# Temporário: prova de que o lint reprova um workflow inválido (#130). Revertido no commit seguinte.
+name: broken on purpose
+on: workflow_dispatch
+jobs:
+  broken:
+    runs-on: ubuntu-latest
+    stepz:
+      - run: echo
