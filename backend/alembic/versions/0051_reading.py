@@ -18,7 +18,7 @@ depends_on: str | Sequence[str] | None = None
 
 
 def _now():
-    return sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now())
+    return sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now())
 
 
 def upgrade() -> None:
@@ -55,7 +55,7 @@ def upgrade() -> None:
         sa.Column("version", sa.Integer(), nullable=False, server_default="1"),
         sa.Column("reviewed_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
         sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now()),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
     )
     op.create_index("ix_reading_challenges_text_id", "reading_challenges", ["text_id"])
     op.create_index("ix_reading_challenges_status", "reading_challenges", ["status"])
