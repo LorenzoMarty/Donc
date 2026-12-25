@@ -1,0 +1,45 @@
+name: Dependency audit
+
+# Avisa sobre dependência com vulnerabilidade conhecida: toda semana e quando as dependências mudam.
+on:
+  schedule:
+    - cron: "17 11 * * 1" # segunda, 08:17 em São Paulo
+  workflow_dispatch:
+  pull_request:
+    paths: ["frontend/package.json", "frontend/package-lock.json", "backend/requirements.txt", "backend/requirements-dev.txt", ".github/workflows/audit.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Só produção, alerta alto ou crítico; as ferramentas de desenvolvimento estão em #142.
+      - run: npm audit --package-lock-only --omit=dev --audit-level=high
+        working-directory: frontend
+
+  pip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pip-audit==2.10.1
+      # Ignorados: sem correção publicada e sem caminho afetado no app. Revisar quando houver correção.
+      #   PYSEC-2026-4298 (python-jose): HMAC com chave pública; usamos HS256 com segredo e Google só com RS256.
+      #   PYSEC-2026-1325 (ecdsa): tempo em assinatura P-256; o app não assina com ECDSA.
+      #   PYSEC-2026-2333 (agno): backend ClickHouse; o app não usa.
+      # requirements-dev.txt inclui o requirements.txt. O requirements-laya.txt (opcional, fora da imagem)
+      # fica de fora: auditá-lo exige baixar o torch.
+      - run: >-
+          pip-audit -r requirements-dev.txt
+          --ignore-vuln PYSEC-2026-4298
+          --ignore-vuln PYSEC-2026-1325
+          --ignore-vuln PYSEC-2026-2333
+        working-directory: backend
