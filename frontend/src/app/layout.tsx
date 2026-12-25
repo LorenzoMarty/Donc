@@ -1,29 +1,33 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Merriweather, Newsreader } from "next/font/google";
+import localFont from "next/font/local";
 
 import { Providers } from "@/providers/app-providers";
 import { APPEARANCE_INIT_SCRIPT } from "@/lib/appearance";
 import { ACCENT_INIT_SCRIPT } from "@/lib/accent";
 import "./globals.css";
 
-const merriweather = Merriweather({
-  subsets: ["latin"],
-  weight: ["300", "400", "700"],
+// Fontes no próprio repositório (subconjunto latino, licença OFL em ./fonts): o build não depende do Google Fonts.
+const merriweather = localFont({
+  src: "./fonts/merriweather-latin-wght-normal.woff2",
+  weight: "300 700",
   variable: "--font-merriweather",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
+const newsreader = localFont({
+  src: [
+    { path: "./fonts/newsreader-latin-wght-normal.woff2", weight: "400 600", style: "normal" },
+    { path: "./fonts/newsreader-latin-wght-italic.woff2", weight: "400 600", style: "italic" },
+  ],
   variable: "--font-newsreader",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const inter = localFont({
+  src: "./fonts/inter-latin-wght-normal.woff2",
+  weight: "400 700",
   variable: "--font-inter",
   display: "swap",
 });
