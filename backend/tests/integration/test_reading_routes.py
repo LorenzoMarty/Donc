@@ -119,6 +119,26 @@ def test_admin_lists_metrics(client: TestClient, admin_session):
     assert client.get(f"{ADMIN}/metrics").status_code == 200
 
 
+def test_answer_key_is_not_sent_before_the_answer(client: TestClient):
+    _publish(client)
+    _confirm(client)
+    challenge_id = client.get(f"{BASE}/home").json()["data"]["recommended"]["id"]
+    body = client.get(f"{BASE}/challenges/{challenge_id}").text
+    assert "Que horas fecha?" in body and "Às 18h" not in body and "Está no aviso." not in body
+
+
+def test_draft_challenge_is_invisible_to_the_student(client: TestClient):
+    _publish(client)
+    with SessionLocal() as db:
+        challenge = db.scalar(select(ReadingChallenge))
+        challenge.status = "draft"
+        challenge_id = challenge.id
+        db.commit()
+    _confirm(client)
+    assert client.get(f"{BASE}/home").json()["data"]["recommended"] is None
+    assert client.get(f"{BASE}/challenges/{challenge_id}").status_code == 404
+
+
 def test_published_challenge_can_be_answered(client: TestClient):
     question_id = _publish(client)
     _confirm(client)
@@ -134,8 +154,13 @@ def test_review_request_is_created_and_rate_limited(client: TestClient, monkeypa
     monkeypatch.setattr(settings, "auth_rate_limit_per_minute", 1)
     monkeypatch.setattr(auth_rate_limit, "_increment_redis", lambda key, ttl=70: None)
     monkeypatch.setattr(auth_rate_limit, "_memory_counters", {})
+    # O contador é por minuto: relógio parado para as duas chamadas caírem no mesmo.
+    monkeypatch.setattr(auth_rate_limit.time, "time", lambda: 1_800_000_000.0)
     url = f"{BASE}/questions/{question_id}/review-request"
 
     assert client.post(url, json={"message": "discordo do gabarito"}).status_code == 201
+    with SessionLocal() as db:
+        ticket = db.scalars(select(SupportTicket)).one()
+        assert "discordo do gabarito" in ticket.message
     second = client.post(url, json={"message": "discordo de novo"})
     assert (second.status_code, second.json()["error"]) == (429, "rate_limit_exceeded")
