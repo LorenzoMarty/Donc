@@ -54,3 +54,9 @@ O app **não grava arquivos em disco**: não há upload (nenhum `UploadFile`/esc
 | Dados (`postgres-data`) | VPS | `backup.sh` + off-site (acima) |
 
 Se um dia houver upload, mover para object storage (R2/B2) e incluir no backup antes de liberar. Restauração completa em máquina limpa = `setup-vps.sh` + clone + `.env.production` + `restore.sh` (seção acima); não há outro estado a recuperar.
+
+## Retenção das respostas de Leitura
+
+O serviço `beat` apaga todo dia o texto das respostas abertas vencidas (prazo em `READING_ANSWER_RETENTION_DAYS`, de 30 a 365 dias).
+Para rodar à mão: `docker compose --env-file .env.production -f docker-compose.prod.yml exec -T backend python -m src.scripts.purge_reading_answers`.
+A política de privacidade diz "em até 12 meses": não aumente o prazo sem atualizar o texto.
