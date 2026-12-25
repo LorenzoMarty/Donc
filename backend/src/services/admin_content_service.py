@@ -367,6 +367,12 @@ class AdminContentService:
                 continue
             image_url, meta = generate_supporting_image(supporting_text.image_prompt)
             supporting_text.image_url = image_url
+            usage = {
+                "text_input_tokens": meta.text_input_tokens,
+                "image_input_tokens": meta.image_input_tokens,
+                "output_tokens": meta.output_tokens,
+            }
+            input_tokens = meta.text_input_tokens + meta.image_input_tokens
             safe_persist_interaction(
                 self.db,
                 AIInteractionLog(
@@ -375,10 +381,10 @@ class AdminContentService:
                     agent="image_generator",
                     status=meta.status,
                     latency_ms=meta.latency_ms,
-                    token_count=0,
-                    input_tokens=0,
-                    output_tokens=0,
-                    cost_micro_usd=image_generation_cost_micro_usd(meta.model) if meta.status == "success" else 0,
+                    token_count=input_tokens + meta.output_tokens,
+                    input_tokens=input_tokens,
+                    output_tokens=meta.output_tokens,
+                    cost_micro_usd=image_generation_cost_micro_usd(meta.model, **usage) if meta.status == "success" else 0,
                     model=meta.model,
                     error=meta.error,
                     meta={"supporting_text_type": supporting_text.type},
