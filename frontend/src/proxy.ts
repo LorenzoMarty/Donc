@@ -5,6 +5,7 @@ const protectedRoutes = [
   "/dashboard",
   "/aulas",
   "/games",
+  "/leitura",
   "/redacao",
   "/redacoes",
   "/perfil",

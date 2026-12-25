@@ -13,6 +13,8 @@ import { apiFetch, type Dashboard, type EssayTheme } from "@/services/api";
 import { useAuth } from "@/providers/app-providers";
 import { useGameStore } from "@/stores/game-store";
 import { cn } from "@/utils";
+import { AreaSwitcher } from "@/features/reading/area-switcher";
+import { useReadingEnabled } from "@/features/reading/use-reading-enabled";
 
 type CompetencyRow = {
   competency: string;
@@ -60,6 +62,7 @@ export default function DashboardPage() {
     };
   }, []);
 
+  const readingEnabled = useReadingEnabled(true);
   const competencies = useMemo(() => buildCompetencyRows(data), [data]);
 
   if (error) {
@@ -99,6 +102,11 @@ export default function DashboardPage() {
 
   return (
     <div className="text-foreground">
+      {readingEnabled ? (
+        <div className="mb-3">
+          <AreaSwitcher current="redacao" />
+        </div>
+      ) : null}
       <section className="flex items-center gap-1.5 pb-1">
         <FolhinhaMascot mood="happy" size={84} message="Bom te ver de novo! Vamos terminar aquele rascunho?" side="right" />
         <div className="ml-1.5">
