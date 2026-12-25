@@ -120,10 +120,16 @@ jobs:
           # o ramo de producao/docker-compose: extensao criada e coluna de embedding do tipo vector
           psql -h localhost -U ci -d ci_vector -tAc "SELECT udt_name FROM information_schema.columns WHERE table_name='ai_knowledge_chunks' AND column_name='embedding'" | grep -x vector
       - name: migrations novas sobre o schema do branch base
+        # Só em PR: é onde há um branch base confiável (no push para main o PR já passou por aqui).
+        if: github.event_name == 'pull_request'
         env:
-          DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci_upgrade
           PGPASSWORD: ci
-          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD~1' }}
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
         run: |
-          psql -h localhost -U ci -d ci -c "CREATE DATABASE ci_upgrade"
-          scripts/check_new_migrations.sh "$BASE_REF"
+          # Sem e com pgvector: a coluna de embedding muda de tipo e uma migration pode depender disso.
+          for vector in false true; do
+            db="ci_upgrade_$vector"
+            psql -h localhost -U ci -d ci -c "CREATE DATABASE $db"
+            ENABLE_PGVECTOR=$vector DATABASE_URL="postgresql+psycopg://ci:ci@localhost:5432/$db" \
+              scripts/check_new_migrations.sh "$BASE_REF"
+          done
