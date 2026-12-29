@@ -1,0 +1,19 @@
+name: Workflow lint
+
+# Workflow inválido não falha sozinho em PR: só deixa de rodar. Esta checagem fica vermelha.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
