@@ -7,6 +7,7 @@ import { LoadingCard } from "@/components/shared/loading-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChallengeModal, TextModal } from "@/app/(app)/admin/_tabs/reading-forms";
+import { ReadingMetricsPanel } from "@/app/(app)/admin/_tabs/reading-metrics";
 import {
   adminReadingApi,
   type AdminReadingChallenge,
@@ -45,6 +46,7 @@ export function ReadingTab() {
 
   return (
     <div className="space-y-4">
+      <ReadingMetricsPanel />
       <p className="text-sm text-muted-foreground">
         {published} publicados de {data.challenges.length} desafios. Revise o texto, o gabarito e a licença antes de publicar.
       </p>

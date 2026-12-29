@@ -36,4 +36,7 @@ def capture(event: str, user_id: int | None, **properties: str | int | float | b
     props = {k: v for k, v in properties.items() if isinstance(v, (str, int, float, bool))}
     payload = {"api_key": settings.posthog_api_key, "event": event, "distinct_id": distinct_id(user_id), "properties": props}
     # Thread daemon: webhook/cadastro nao esperam o PostHog.
-    threading.Thread(target=_post, args=(payload,), daemon=True).start()
+    try:
+        threading.Thread(target=_post, args=(payload,), daemon=True).start()
+    except RuntimeError:  # sem thread disponível: perde o evento, nunca a resposta do aluno
+        logger.warning("Falha ao despachar evento de analytics", exc_info=True)

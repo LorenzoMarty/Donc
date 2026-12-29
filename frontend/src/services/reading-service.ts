@@ -116,7 +116,18 @@ export type AdminReadingSkill = { id: number; slug: string; name: string; descri
 
 const send = <T>(path: string, method: string, body: unknown) => apiFetch<T>(path, { method, body: JSON.stringify(body) });
 
+export type AdminReadingMetrics = {
+  confirmed_users: number;
+  activated_users: number;
+  users_who_completed: number;
+  active_users_30d: number;
+  transfer_users: number;
+  retention: { days: number; eligible: number; returned: number }[];
+  ai_cost_micro_usd_per_active_user: number;
+};
+
 export const adminReadingApi = {
+  metrics: () => apiFetch<AdminReadingMetrics>("/admin/reading/metrics"),
   skills: () => apiFetch<AdminReadingSkill[]>("/admin/reading/skills"),
   texts: () => apiFetch<AdminReadingText[]>("/admin/reading/texts"),
   saveText: (body: Omit<AdminReadingText, "id">, id?: number) =>

@@ -8,6 +8,7 @@ from src.schemas.common import ApiResponse, success_response
 from src.schemas.reading_admin import (
     ReadingChallengePayload,
     ReadingChallengeRead,
+    ReadingMetrics,
     ReadingSkillPayload,
     ReadingSkillRead,
     ReadingStatusPayload,
@@ -15,6 +16,7 @@ from src.schemas.reading_admin import (
     ReadingTextRead,
 )
 from src.services.reading_admin_service import ReadingAdminService
+from src.services.reading_metrics_service import ReadingMetricsService
 
 
 router = APIRouter(prefix="/admin/reading", tags=["admin-reading"], dependencies=[Depends(require_admin)])
@@ -72,3 +74,8 @@ def set_status(
     db: Session = Depends(get_db),
 ):
     return success_response(_challenge(ReadingAdminService(db).set_status(challenge_id, payload.status, admin)))
+
+
+@router.get("/metrics", response_model=ApiResponse[ReadingMetrics])
+def metrics(db: Session = Depends(get_db)):
+    return success_response(ReadingMetricsService(db).metrics())
