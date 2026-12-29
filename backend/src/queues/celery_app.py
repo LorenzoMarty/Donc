@@ -37,6 +37,7 @@ try:
     celery_app.conf.timezone = "America/Sao_Paulo"
     celery_app.conf.beat_schedule = {
         "streak-reminders": {"task": "src.queues.tasks.send_streak_reminders", "schedule": crontab(hour=19, minute=0)},
+        "purge-reading-answers": {"task": "src.queues.tasks.purge_reading_answers", "schedule": crontab(hour=3, minute=17)},
     }
 except Exception:
     logging.getLogger("src.queues.celery_app").warning("Celery indisponivel — correcoes rodam pelo fallback sincrono.", exc_info=True)

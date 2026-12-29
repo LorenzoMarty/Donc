@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -80,6 +80,10 @@ class Settings(BaseSettings):
     # Cota mensal de correcoes de redacao por usuario (mes UTC). 0 = sem limite (valor a definir pelo
     # dono: custo medio por correcao x cota < ~25% do preco do plano).
     essay_monthly_quota: int = 0
+    # Área de Leitura (piloto, só adultos). Desligada até haver conteúdo revisado.
+    reading_enabled: bool = False
+    # Depois desse prazo o texto das respostas abertas é apagado (fica só o resultado).
+    reading_answer_retention_days: int = Field(default=365, ge=30, le=365)
     seed_demo_data: bool = False
     seed_admin_password: str = "12345678"  # default só para dev local; sobrescreva via env em qualquer ambiente compartilhado
     frontend_origin: str = "http://localhost:3000"
