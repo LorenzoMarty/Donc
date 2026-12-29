@@ -1,8 +1,8 @@
 name: Quality gate
 
 on:
+  # Qualquer base: PRs empilhados também passam pelo gate.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
