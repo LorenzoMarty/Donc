@@ -67,22 +67,42 @@ def cost_micro_usd(model: str | None, input_tokens: int, output_tokens: int) -> 
     return int(round((input_cost + output_cost) * MICROS_PER_USD))
 
 
-# Preço flat por imagem gerada (USD) — geração de imagem não é cobrada por token.
+@dataclass(frozen=True)
+class ImageTokenPrice:
+    text_input_per_1m: float
+    image_input_per_1m: float
+    output_per_1m: float
+
+
+# Geração de imagem é cobrada por token. Fonte: https://developers.openai.com/api/docs/pricing (2026-12-24).
+IMAGE_TOKEN_PRICING: dict[str, ImageTokenPrice] = {
+    "gpt-image-2.5-flare": ImageTokenPrice(text_input_per_1m=5.00, image_input_per_1m=8.00, output_per_1m=30.00),
+}
+
+# Reserva por imagem (USD), para resposta sem uso informado ou modelo sem preço por token.
 IMAGE_MODEL_PRICING: dict[str, float] = {
     "gpt-image-1": 0.04,
-    # A OpenAI cobra por token (saída de imagem a US$ 30/1M). Valor de uma chamada real 1024x1024
-    # em 2026-12-24: 1756 tokens de saída ≈ US$ 0,053.
+    # Uma chamada real 1024x1024 em 2026-12-24: 1756 tokens de saída ≈ US$ 0,053.
     "gpt-image-2.5-flare": 0.053,
 }
 
 DEFAULT_IMAGE_PRICE_USD = 0.04
 
 
-def image_generation_cost_micro_usd(model: str | None) -> int:
-    """Custo de uma chamada de geração de imagem, em micro-USD."""
+def image_generation_cost_micro_usd(
+    model: str | None, *, text_input_tokens: int = 0, image_input_tokens: int = 0, output_tokens: int = 0
+) -> int:
+    """Custo de uma geração de imagem, em micro-USD: pelo uso quando há, senão o valor de reserva."""
 
-    if not model:
-        return int(round(DEFAULT_IMAGE_PRICE_USD * MICROS_PER_USD))
-    key = model.strip().lower()
-    price_usd = IMAGE_MODEL_PRICING.get(key, DEFAULT_IMAGE_PRICE_USD)
-    return int(round(price_usd * MICROS_PER_USD))
+    key = (model or "").strip().lower()
+    price = IMAGE_TOKEN_PRICING.get(key)
+    if price and output_tokens > 0:
+        # US$ por 1M tokens x tokens = micro-USD.
+        return int(
+            round(
+                text_input_tokens * price.text_input_per_1m
+                + image_input_tokens * price.image_input_per_1m
+                + output_tokens * price.output_per_1m
+            )
+        )
+    return int(round(IMAGE_MODEL_PRICING.get(key, DEFAULT_IMAGE_PRICE_USD) * MICROS_PER_USD))

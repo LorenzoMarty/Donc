@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from typing import Any
 
 from src.config.settings import settings
 
@@ -15,6 +16,22 @@ class ImageGenMeta:
     latency_ms: int
     error: str | None = None
     model: str | None = None
+    # Uso informado pela API (0 quando não vem): base do custo.
+    text_input_tokens: int = 0
+    image_input_tokens: int = 0
+    output_tokens: int = 0
+
+
+def _usage(response: Any) -> dict[str, int]:
+    usage = getattr(response, "usage", None)
+    details = getattr(usage, "input_tokens_details", None)
+    total_input = int(getattr(usage, "input_tokens", 0) or 0)
+    image_input = int(getattr(details, "image_tokens", 0) or 0)
+    return {
+        "text_input_tokens": int(getattr(details, "text_tokens", 0) or 0) or max(0, total_input - image_input),
+        "image_input_tokens": image_input,
+        "output_tokens": int(getattr(usage, "output_tokens", 0) or 0),
+    }
 
 
 def generate_supporting_image(prompt: str) -> tuple[str | None, ImageGenMeta]:
@@ -42,7 +59,7 @@ def generate_supporting_image(prompt: str) -> tuple[str | None, ImageGenMeta]:
         latency_ms = int((time.perf_counter() - start) * 1000)
         if not b64:
             return None, ImageGenMeta(status="fallback", latency_ms=latency_ms, error="empty_image_response", model=model)
-        return f"data:image/png;base64,{b64}", ImageGenMeta(status="success", latency_ms=latency_ms, model=model)
+        return f"data:image/png;base64,{b64}", ImageGenMeta(status="success", latency_ms=latency_ms, model=model, **_usage(response))
     except Exception as exc:
         latency_ms = int((time.perf_counter() - start) * 1000)
         logger.warning("Falha ao gerar imagem de apoio (%s).", exc, exc_info=True)
