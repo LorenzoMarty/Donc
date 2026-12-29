@@ -32,6 +32,7 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         DATABASE_URL: "sqlite:///./e2e_test.db",
+        READING_ENABLED: "true",
         OPENAI_API_KEY: "",
         SEED_DEMO_DATA: "true",
         JWT_SECRET_KEY: "e2e-secret",

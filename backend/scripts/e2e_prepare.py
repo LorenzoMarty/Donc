@@ -63,7 +63,26 @@ def main() -> None:
                 ],
             )
         )
+        _seed_reading(db)
         db.commit()
+
+
+def _seed_reading(db) -> None:
+    from src.models import ReadingChallenge, ReadingQuestion, ReadingText
+    from src.services.reading_admin_service import ensure_skills
+
+    skill = ensure_skills(db)[0]
+    text = ReadingText(title="Anúncio", body="Últimas unidades! Só hoje: 50% de desconto!", genre="anúncio", universe="consumo", source="Texto próprio", license="Próprio")
+    question = ReadingQuestion(
+        skill_id=skill.id,
+        kind="choice",
+        prompt="Qual expressão tenta apressar a compra?",
+        options=[{"key": "a", "text": "Só hoje", "feedback": "Cria um prazo."}, {"key": "b", "text": "Desconto", "feedback": "Fala do preço."}],
+        correct_key="a",
+        hint="Procure um prazo.",
+        explanation="O prazo curto diminui o tempo de comparação.",
+    )
+    db.add(ReadingChallenge(text=text, title="A promoção é mesmo vantajosa?", status="published", is_diagnostic=True, questions=[question]))
 
 
 if __name__ == "__main__":

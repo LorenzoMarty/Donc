@@ -197,6 +197,9 @@ Fonte cognitiva principal: `useGameStore.adaptive` (EWMA por **7 hubs**; registr
 
 Detalhe completo (engines, payloads, contrato de missão, como criar missão nova): registro `2026-06-11-enxugamento-claude-md` + `Arquitetura.md` no Obsidian.
 
+### Leitura (piloto)
+Área separada da Redação, mesma conta e assinatura. Aluno: `/leitura` e `/leitura/desafios/[id]` (API `/reading/*`); curadoria: aba "Leitura" do admin (`/admin/reading/*`). Habilidades são dados (`reading_skills`); evidência = 1ª tentativa por pergunta, sem nota geral. Publicar exige fonte e licença; editar volta para rascunho. O gabarito nunca sai antes da resposta. A missão **não** reusa os motores de jogo: eles guardam progresso no navegador e recebem o gabarito no cliente.
+
 ### Variáveis de Ambiente
 | Variável | Finalidade |
 |---|---|
@@ -220,6 +223,7 @@ Detalhe completo (engines, payloads, contrato de missão, como criar missão nov
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do JWT de acesso (padrão 7 dias) |
 | `GOOGLE_CLIENT_ID` / `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Login com Google (ID token): backend valida `aud`; o do frontend entra no build. Vazio = desligado |
 | `RESEND_API_KEY` / `EMAIL_FROM` | E-mail transacional via Resend (boas-vindas, reset de senha, pagamento); sem a chave vira log-only |
+| `READING_ENABLED` / `READING_ANSWER_RETENTION_DAYS` | Liga a área de Leitura (piloto 18+, padrão `false`) / dias até apagar o texto das respostas abertas (padrão `365`; `python -m src.scripts.purge_reading_answers`) |
 | `SEED_ADMIN_PASSWORD` | Senha do admin de demonstração no seed (padrão só para dev local — sempre sobrescreva fora de dev) |
 
 ### XP e progressão de conta (removidos temporariamente)
