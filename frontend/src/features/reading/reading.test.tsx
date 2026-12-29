@@ -24,6 +24,34 @@ describe("Leitura", () => {
     expect(screen.queryByText(/nota/i)).not.toBeInTheDocument();
   });
 
+  it("conta a conversa com o tutor como ajuda", async () => {
+    vi.spyOn(readingApi, "tutor").mockResolvedValue({ message: "Releia o prazo.", from_ai: false });
+    const answer = vi.spyOn(readingApi, "answer").mockResolvedValue({
+      is_correct: null,
+      feedback: "",
+      explanation: "",
+      application: "",
+      expected_answer: "",
+      can_retry: false,
+    });
+    const user = userEvent.setup();
+    render(<QuestionBlock index={0} question={{ id: 11, kind: "short", prompt: "Por quê?", options: [], has_hint: false, answered: false }} />);
+    await user.type(screen.getByRole("textbox"), "preço");
+    await user.click(screen.getByRole("button", { name: "Conversar com o tutor (IA)" }));
+    await screen.findByText("Releia o prazo.");
+    await user.click(screen.getByRole("button", { name: "Responder" }));
+    expect(answer).toHaveBeenCalledWith(11, "preço", true);
+  });
+
+  it("avisa que o tutor é IA", async () => {
+    vi.spyOn(readingApi, "tutor").mockResolvedValue({ message: "O que o prazo provoca?", from_ai: true });
+    const user = userEvent.setup();
+    render(<QuestionBlock index={0} question={{ id: 8, kind: "short", prompt: "Por quê?", options: [], has_hint: false, answered: false }} />);
+    await user.type(screen.getByRole("textbox"), "preço");
+    await user.click(screen.getByRole("button", { name: "Conversar com o tutor (IA)" }));
+    expect(await screen.findByText("Resposta gerada por IA. Pode errar.")).toBeInTheDocument();
+  });
+
   it("avisa quando a pergunta já foi respondida", () => {
     render(<QuestionBlock index={0} question={{ id: 9, kind: "short", prompt: "Por quê?", options: [], has_hint: false, answered: true }} />);
     expect(screen.getByText(/Você já respondeu/)).toBeInTheDocument();
