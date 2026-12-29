@@ -71,7 +71,7 @@ export function ReferralsSection() {
                   <td className="py-2">{item.referrer_email}</td>
                   <td className="py-2">{item.referred_email}</td>
                   <td className="py-2">
-                    <Badge variant={item.status === "rewarded" ? "success" : "outline"}>{item.status === "rewarded" ? "Confirmada" : "Aguardando pagamento"}</Badge>
+                    <Badge variant={item.status === "rewarded" ? "success" : "outline"}>{item.status === "rewarded" ? "Confirmada" : item.status === "revoked" ? "Reembolsada" : "Aguardando pagamento"}</Badge>
                   </td>
                   <td className="py-2 text-right">
                     {item.status === "rewarded" && !item.reward_applied ? (

@@ -71,7 +71,7 @@ export type AdminReferrals = {
     id: number;
     referrer_email: string;
     referred_email: string;
-    status: "pending" | "rewarded";
+    status: "pending" | "rewarded" | "revoked";
     created_at: string;
     reward_applied: boolean;
   }[];

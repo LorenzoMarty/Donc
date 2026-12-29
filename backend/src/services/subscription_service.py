@@ -59,14 +59,19 @@ class SubscriptionService:
         if referral_code is None:
             self.referrals.discard_pending(user.id)
 
-        mp_result = self.mp_client.create_preapproval(
-            payer_email=user.email,
-            reason=f"Assinatura Donc ({_CYCLE_LABEL[cycle]})",
-            frequency_months=_CYCLE_FREQUENCY_MONTHS[cycle],
-            amount_cents=final_amount,
-            back_url=f"{settings.frontend_origin.split(',', maxsplit=1)[0].strip()}/assinatura/retorno",
-            external_reference=f"user-{user.id}",
-        )
+        try:
+            mp_result = self.mp_client.create_preapproval(
+                payer_email=user.email,
+                reason=f"Assinatura Donc ({_CYCLE_LABEL[cycle]})",
+                frequency_months=_CYCLE_FREQUENCY_MONTHS[cycle],
+                amount_cents=final_amount,
+                back_url=f"{settings.frontend_origin.split(',', maxsplit=1)[0].strip()}/assinatura/retorno",
+                external_reference=f"user-{user.id}",
+            )
+        except Exception:
+            # Sem cobrança criada, a indicação registrada/descartada acima não pode ficar.
+            self.db.rollback()
+            raise
 
         subscription = existing or Subscription(user_id=user.id)
         subscription.cycle = cycle
@@ -175,7 +180,10 @@ class SubscriptionService:
 
         if previous_status == SubscriptionStatus.PENDING and subscription.status == SubscriptionStatus.ACTIVE:
             self.referrals.reward_on_first_payment(subscription.user_id)
-            if subscription.coupon_code and not subscription.coupon_applied:
+            # Código de indicação não é cupom: só gera resgate se existir um cupom com esse código
+            # (cupons antigos com o prefixo AMIGO- continuam contando).
+            is_coupon = bool(subscription.coupon_code) and self.coupons.repository.get_by_code(subscription.coupon_code) is not None
+            if is_coupon and not subscription.coupon_applied:
                 self.coupons.record_redemption(subscription.coupon_code)
                 subscription.coupon_applied = True
                 self.db.add(CouponRedemption(coupon_code=subscription.coupon_code, user_id=subscription.user_id))

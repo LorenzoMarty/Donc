@@ -16,6 +16,7 @@ from src.models import SubscriptionStatus, User
 from src.models.subscription import Subscription, SubscriptionRefund
 from src.repositories.subscriptions import SubscriptionRepository
 from src.services.mercadopago_client import MercadoPagoClient
+from src.services.referral_service import ReferralService
 from src.services.subscription_status import effective_status
 
 logger = logging.getLogger("src.services.refund_service")
@@ -109,6 +110,7 @@ class RefundService:
         subscription.grace_until = None
         subscription.current_period_end = now
         subscription.canceled_at = subscription.canceled_at or now
+        ReferralService(self.db).revoke_on_refund(user_id)
         self.repository.save(subscription)
         self.db.refresh(refund)
         return refund
