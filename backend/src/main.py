@@ -13,7 +13,7 @@ from src.dependencies import require_active_subscription
 from src.middlewares.errors import register_error_handlers
 from src.middlewares.errors import AppError
 from src.models import *  # noqa: F403 - garante registro das tabelas no metadata.
-from src.routes import admin, admin_subscriptions, admin_support, ai, auth, dashboard, essays, exercises, games, lessons, subscriptions, support
+from src.routes import admin, admin_reading, admin_subscriptions, admin_support, ai, auth, dashboard, essays, exercises, games, lessons, subscriptions, support
 from src.schemas.common import ApiResponse, HealthData, success_response
 from src.services.seed import seed_database
 from src.telemetry import configure_ai_telemetry, flush_ai_telemetry
@@ -112,6 +112,7 @@ app.include_router(essays.router, prefix=settings.api_v1_prefix, dependencies=_s
 app.include_router(games.router, prefix=settings.api_v1_prefix, dependencies=_subscription_gate)
 app.include_router(ai.router, prefix=settings.api_v1_prefix, dependencies=_subscription_gate)
 app.include_router(admin.router, prefix=settings.api_v1_prefix)
+app.include_router(admin_reading.router, prefix=settings.api_v1_prefix)
 app.include_router(admin_subscriptions.router, prefix=settings.api_v1_prefix)
 
 

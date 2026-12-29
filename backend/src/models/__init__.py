@@ -8,6 +8,7 @@ from src.models.learning import Difficulty, Exercise, ExerciseAnswer, Lesson, Le
 from src.models.learning_outcome import LearningOutcome
 from src.models.email_verification_token import EmailVerificationToken
 from src.models.password_reset_token import PasswordResetToken
+from src.models.reading import ReadingAttempt, ReadingChallenge, ReadingQuestion, ReadingSkill, ReadingText
 from src.models.recommendation_log import RecommendationLog
 from src.models.referral import Referral
 from src.models.refresh_token import RefreshToken
@@ -17,6 +18,11 @@ from src.models.support import SupportTicket, SupportTicketCategory, SupportTick
 from src.models.user import StudentProfile, User, UserRole
 
 __all__ = [
+    "ReadingAttempt",
+    "ReadingChallenge",
+    "ReadingQuestion",
+    "ReadingSkill",
+    "ReadingText",
     "AIGeneratedExercise",
     "AIGeneratedGame",
     "CognitiveIssue",
